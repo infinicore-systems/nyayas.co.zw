@@ -25,10 +25,12 @@
   "draft": "",
   "answered": false,
   "focus": null,
+  "lessonPending": false,
+  "hintUsed": false,
   "exportedAt": "2026-12-22T00:00:00.000Z"
 }
 ```
 
-Attempt records hold stable exercise ID, mode, learner answer, verdict and timestamp. Prompt/expected answer/explanation are reconstructed from the versioned curriculum. The file is portable and readable; it is not encrypted, authenticated, or a credential. Do not trust it as proof of fluency.
+Attempt records hold stable exercise ID, mode, learner answer, verdict and timestamp, with optional `assisted: true` for guided practice. The additive lesson and hint fields are optional on legacy v1 exports. Those files continue to import; in-progress drafts and feedback remain intact, and a fresh practice question opens its lesson first. Older practice attempts did not track hints. Prompt/expected answer/explanation are reconstructed from the versioned curriculum. The file is portable and readable; it is not encrypted, authenticated, or a credential. Do not trust it as proof of fluency.
 
 Importer caps bytes/records/field lengths, checks exact versions, canonical known question IDs and diagnostic sequence, recomputes automated verdicts, validates current question state, and discards unknown keys. No executable content. Rendering escapes untrusted values. Unsupported versions fail clearly and do not overwrite a current session. Future upgrades require explicit version migrations and retained old exercise definitions.

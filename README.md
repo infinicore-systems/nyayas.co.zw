@@ -4,11 +4,12 @@
 
 Nyayas was inspired by an adult learner with strong existing vocabulary who needed help with sentence structure, subject prefixes, tense, negation and natural conversation. It meets learners where they are instead of forcing everyone through the same sequence.
 
-## What works in v0.1.0 (pilot)
+## What works in v0.2.0 (pilot)
 
-- Eleven-question starting-point assessment across nine skill areas.
+- Eleven-question written starting-point assessment across nine skill areas, with three provisional placement bands and transparent scoring.
+- Nine lesson-first modules with contrasting colour-coded examples, reference tables, question-specific hints and a review-lesson action.
 - More than 400 controlled, original exercises, including both translation directions and subject-identification drills.
-- Adaptive practice prioritises gaps observed in the assessment and recent practice; it alternates comprehension and production, isolates subject identification after mistakes, avoids recent items and proposes targeted explanations where supported.
+- Adaptive learning prioritises foundational gaps, teaches before practice, and continues one skill until independent practice is strong; it alternates comprehension and production, isolates subject identification after mistakes, avoids recent items and proposes targeted explanations where supported.
 - Colour-coded morphological explanations and a regular-verb sentence builder.
 - Personal encouragement, practice statistics, a learning history and explicit self-review when a valid translation is not in the answer bank.
 - Download, import and resume a versioned JSON file, including a partially typed answer or submitted feedback.
@@ -44,6 +45,7 @@ public/
   index.html        accessibility-aware static shell
   styles.css        responsive interface
   curriculum.mjs    reviewed-by-design templates + curated seed entries
+  lessons.mjs       worked examples and pattern-based exercise hints
   engine.mjs        deterministic adaptive selection, grading, import/export
   app.mjs           browser UI and native attachment sharing
 tests/              dependency-free engine tests

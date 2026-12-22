@@ -1,9 +1,11 @@
 # Learning design and roadmap
 
 ## Model
-The experience starts with a written assessment rather than a generic placement label. Use evidence about distinct skills: person/subject markers, tense, questions, negatives, clauses, requests, object prefixes, noun-class agreement and functional social speech.
+The experience starts with eleven written diagnostic questions across nine skill areas: person/subject markers, tense, questions, negatives, clauses, requests, object prefixes, noun-class agreement and functional social speech. Each automatically confirmed answer is one point. Partial, skipped, unmatched and self-reviewed answers provide learning context but do not add points. The initial placement bands are Foundation (0–3), Pattern builder (4–7) and Extending understanding (8–11); they are transparent pilot heuristics, not validated language proficiency or a listening/speaking assessment.
 
-The assessment is provisional. A correct answer offers initial positive evidence, a partial or unmatched answer offers an opportunity for practice, and a skip is no evidence of understanding. Self-reviewed translations are distinct from confirmed answers. The engine selects under-practised skills and observed gaps, with lightweight prerequisite ordering and recent-item avoidance. A strong-practice marker requires four distinct verified practice answers, both comprehension and production, and at least 80% confirmed correct of the last five practice attempts. It is not a validated placement or proficiency score.
+Each skill has a lesson with contrasting examples, a takeaway, and a reference chart where helpful. Lessons appear before practice begins and when adaptive learning changes skill; learners can review the lesson and choose skills from Progress. Adaptive selection prioritises foundational gaps and stays with a skill until independent practice is strong. The lesson can be reviewed mid-exercise without discarding the draft.
+
+A strong-practice marker requires four distinct independently confirmed correct practice answers, both comprehension (or person identification) and production, and at least 80% independently confirmed correct of up to the last five practice attempts. Hint-assisted correct answers are valid guided learning but do not count as independent evidence; diagnostic and self-reviewed answers do not count towards practice mastery. The UI explains these measures; there is no pass/fail grade. Legacy files remain compatible; old hint usage was not recorded, so earlier correct practice attempts retain their existing treatment.
 
 ## Pedagogical loop
 1. Identify the learner's current understanding.

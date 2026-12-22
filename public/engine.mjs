@@ -35,41 +35,55 @@ export function evaluate(q,input){
 function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function pick(pool,seed){return pool[hash(seed)%pool.length];}
 export function newSession(name,seed=String(Math.random())){
-  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:CURRICULUM,learner:{firstName:name.trim().slice(0,60)},seed:String(seed).slice(0,100),startedAt:new Date().toISOString(),phase:'diagnostic',diagnosticIndex:0,attempts:[],currentId:diagnosticIds[0],draft:'',answered:false,focus:null};
+  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:CURRICULUM,learner:{firstName:name.trim().slice(0,60)},seed:String(seed).slice(0,100),startedAt:new Date().toISOString(),phase:'diagnostic',diagnosticIndex:0,attempts:[],currentId:diagnosticIds[0],draft:'',answered:false,focus:null,lessonPending:false,hintUsed:false};
 }
 export function statistics(state){
   const result={};
   for(const k of skills){
     const records=state.attempts.filter(a=>byId[a.id]?.skill===k.id);
     const practice=records.filter(a=>a.mode==='practice');
-    const verified=practice.filter(a=>a.verdict==='correct');
+    const verified=practice.filter(a=>a.verdict==='correct' && !a.assisted);
     const distinct=new Set(verified.map(a=>a.id)).size;
     const read=verified.some(a=>byId[a.id].direction==='sn-en'||byId[a.id].direction==='who');
     const write=verified.some(a=>byId[a.id].direction==='en-sn');
     const recent=practice.slice(-5);
-    const accuracy=recent.length?recent.filter(a=>a.verdict==='correct').length/recent.length:0;
+    const accuracy=recent.length?recent.filter(a=>a.verdict==='correct' && !a.assisted).length/recent.length:0;
     const mastered=distinct>=4 && read && write && accuracy>=0.8;
-    result[k.id]={attempts:records.length,practice:practice.length,correct:records.filter(a=>a.verdict==='correct').length,self:records.filter(a=>a.verdict==='self').length,recent,mastered,distinct,read,write,accuracy,diagnostic:records.filter(a=>a.mode==='diagnostic')};
+    result[k.id]={attempts:records.length,practice:practice.length,correct:records.filter(a=>a.verdict==='correct').length,assisted:practice.filter(a=>a.verdict==='correct' && a.assisted).length,self:records.filter(a=>a.verdict==='self').length,recent,mastered,distinct,read,write,accuracy,diagnostic:records.filter(a=>a.mode==='diagnostic')};
   }return result;
+}
+// Placement is a transparent snapshot of the original written diagnostic, not a
+// certificate or a measure of listening/speaking. A separate practice signal is dynamic.
+export const PLACEMENTS=[
+  {name:'Foundation',range:'0–3',description:'Build confidence with people, basic sentence patterns and time markers.'},
+  {name:'Pattern builder',range:'4–7',description:'Connect familiar words, work on gaps and practise forming sentences.'},
+  {name:'Extending understanding',range:'8–11',description:'Review remaining grammar gaps and extend written comprehension and production.'}
+];
+export function placement(state){
+  const diagnostic=state.attempts.filter(a=>a.mode==='diagnostic');
+  const confirmed=diagnostic.filter(a=>a.verdict==='correct').length;
+  const partial=diagnostic.filter(a=>a.verdict==='partial').length;
+  const complete=diagnostic.length===diagnosticIds.length;
+  return {confirmed,partial,complete,total:diagnosticIds.length,level:complete?PLACEMENTS[confirmed<=3?0:confirmed<=7?1:2]:null};
 }
 export function recommend(state){
   const stats=statistics(state);
   if(state.focus && skills.some(s=>s.id===state.focus))return state.focus;
+  // Stay with one skill until there is evidence of independent recovery.
+  const current=state.phase==='practice' && byId[state.currentId]?.skill;
+  if(current && !stats[current].mastered)return current;
   const ready=skills.filter(s=>!stats[s.id].mastered);
   if(!ready.length)return skills.reduce((a,b)=>stats[a.id].practice<=stats[b.id].practice?a:b).id;
-  const rank=s=>{
-    const x=stats[s.id], errors=x.diagnostic.filter(a=>a.verdict!=='correct' && a.verdict!=='self').length;
-    const last=x.recent.at(-1);
-    return (errors?3:0)+(last && last.verdict!=='correct'?2:0)+(x.practice===0?2:0)-x.practice*0.22-skills.indexOf(s)*0.40;
-  };
-  const prerequisites = {clause:['subject','negative','questions'],subjunctive:['subject'],object:['subject','tense']};
-  const candidates=ready.filter(s=>(prerequisites[s.id]||[]).every(id=>stats[id].mastered || stats[id].diagnostic.some(a=>a.verdict==='correct') && !stats[id].diagnostic.some(a=>a.verdict!=='correct')));
+  const strongStart=id=>stats[id].mastered || (stats[id].diagnostic.length>0 && stats[id].diagnostic.every(a=>a.verdict==='correct'));
+  const prerequisites={tense:['subject'],questions:['subject'],negative:['subject'],clause:['subject','negative','questions'],subjunctive:['subject'],object:['subject','tense'],noun:['subject']};
+  const candidates=ready.filter(s=>(prerequisites[s.id]||[]).every(strongStart));
   const choices=candidates.length?candidates:ready;
-  return choices.sort((a,b)=>rank(b)-rank(a))[0].id;
+  // Foundational gaps first; then revisit diagnostic strengths to confirm them.
+  return (choices.find(s=>!strongStart(s.id))||choices[0]).id;
 }
 export function nextQuestion(state){
   const skill=recommend(state), records=state.attempts.filter(a=>byId[a.id].skill===skill);
-  const last=records.at(-1);
+  const last=records.filter(a=>a.mode==='practice').at(-1);
   let direction='sn-en';
   if(skill==='subject' && last && last.verdict!=='correct') direction='who';
   else if(last?.verdict==='correct' && byId[last.id].direction!=='en-sn') direction='en-sn';
@@ -85,11 +99,12 @@ export function nextQuestion(state){
 }
 export function submit(state,input){
   if(state.answered)throw Error('Question already answered.');
+  if(state.lessonPending)throw Error('Start the exercise after reviewing the lesson.');
   if(state.attempts.length>=MAX_ATTEMPTS)throw Error('Progress file has reached the session history limit. Download your file and start a fresh assessment.');
   const q=byId[state.currentId]; if(!q)throw Error('Unknown question.');
   const answer=String(input).slice(0,500);
   const result=evaluate(q,answer);
-  return {...state,draft:answer,answered:true,attempts:[...state.attempts,{id:q.id,mode:state.phase==='diagnostic'?'diagnostic':'practice',answer,verdict:result.verdict,at:new Date().toISOString()}]};
+  return {...state,draft:answer,answered:true,attempts:[...state.attempts,{id:q.id,mode:state.phase==='diagnostic'?'diagnostic':'practice',answer,verdict:result.verdict,...(state.hintUsed?{assisted:true}:{}),at:new Date().toISOString()}]};
 }
 export function markVariant(state){
   if(!state.answered || !['review','partial'].includes(state.attempts.at(-1)?.verdict))return state;
@@ -103,12 +118,21 @@ export function advance(state){
     if(n<diagnosticIds.length)return {...state,diagnosticIndex:n,currentId:diagnosticIds[n],draft:'',answered:false};
     return {...state,phase:'summary',diagnosticIndex:n,currentId:null,draft:'',answered:false};
   }
-  const s={...state,draft:'',answered:false};
-  return {...s,currentId:nextQuestion(s)};
+  const s={...state,draft:'',answered:false,hintUsed:false};
+  const currentId=nextQuestion(s);
+  const changed=byId[currentId].skill!==byId[state.currentId].skill;
+  return {...s,currentId,lessonPending:changed};
 }
 export function beginPractice(state,focus=null){
-  const s={...state,phase:'practice',focus,draft:'',answered:false};
-  return {...s,currentId:nextQuestion(s)};
+  const s={...state,phase:'practice',focus,draft:'',answered:false,hintUsed:false,currentId:null};
+  return {...s,currentId:nextQuestion(s),lessonPending:true};
+}
+export function startExercise(state){
+  return {...state,lessonPending:false};
+}
+export function revealHint(state){
+  if(state.phase!=='practice'||state.answered||state.lessonPending)return state;
+  return {...state,hintUsed:true};
 }
 export function exportProgress(state){
   return JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2);
@@ -126,7 +150,8 @@ export function importProgress(text){
     if(!obj(a)||typeof a.id!=='string'||!Object.hasOwn(byId,a.id)||!['diagnostic','practice'].includes(a.mode)||!validText(a.answer,500)||!levels.includes(a.verdict)||!iso(a.at))throw Error('The progress history is invalid.');
     const actual=evaluate(byId[a.id],a.answer).verdict;
     if(a.verdict==='self'?!['partial','review'].includes(actual):a.verdict!==actual)throw Error('The history contains inconsistent answer results.');
-    return {id:a.id,mode:a.mode,answer:a.answer,verdict:a.verdict,at:a.at};
+    if(a.assisted!==undefined && (typeof a.assisted!=='boolean'||a.mode!=='practice'))throw Error('Invalid hint history.');
+    return {id:a.id,mode:a.mode,answer:a.answer,verdict:a.verdict,...(a.assisted?{assisted:true}:{}),at:a.at};
   });
   const diag=attempts.filter(a=>a.mode==='diagnostic');
   if(diag.some((a,i)=>a.id!==diagnosticIds[i])||attempts.some((a,i)=>a.mode==='diagnostic'&& attempts.slice(0,i).some(x=>x.mode==='practice')))throw Error('Invalid diagnostic sequence.');
@@ -135,7 +160,10 @@ export function importProgress(text){
   }else if(raw.diagnosticIndex!==diagnosticIds.length||diag.length!==diagnosticIds.length)throw Error('Incomplete diagnostic history.');
   if(raw.phase==='summary'?(raw.currentId!==null||raw.answered||attempts.length!==diag.length):typeof raw.currentId!=='string'||!Object.hasOwn(byId,raw.currentId))throw Error('Invalid current exercise.');
   if(raw.answered && (attempts.at(-1)?.id!==raw.currentId||attempts.at(-1)?.answer!==raw.draft))throw Error('Invalid saved answer.');
-  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:CURRICULUM,learner:{firstName:raw.learner.firstName.trim()},seed:raw.seed,startedAt:raw.startedAt,phase:raw.phase,diagnosticIndex:raw.diagnosticIndex,attempts,currentId:raw.currentId,draft:raw.draft,answered:raw.answered,focus:raw.focus};
+  const lessonPending=raw.lessonPending??(raw.phase==='practice'&&!raw.answered&&!raw.draft.trim());
+  const hintUsed=raw.hintUsed??false;
+  if(typeof lessonPending!=='boolean'||typeof hintUsed!=='boolean'||(lessonPending&&(raw.phase!=='practice'||raw.answered))||(hintUsed&&raw.phase!=='practice')||(raw.answered&&hintUsed!==Boolean(attempts.at(-1)?.assisted)))throw Error('Invalid lesson or hint position.');
+  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:CURRICULUM,learner:{firstName:raw.learner.firstName.trim()},seed:raw.seed,startedAt:raw.startedAt,phase:raw.phase,diagnosticIndex:raw.diagnosticIndex,attempts,currentId:raw.currentId,draft:raw.draft,answered:raw.answered,focus:raw.focus,lessonPending,hintUsed};
 }
 export function encouragement(state){
   const a=state.attempts.at(-1);

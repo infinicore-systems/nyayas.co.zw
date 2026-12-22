@@ -19,3 +19,16 @@ export function bindAnswerInput(field, onDraft) {
   });
   field.addEventListener('input', () => onDraft(field.value));
 }
+
+// Explicit accessible control avoids browser-specific details/summary interaction
+// issues and never rebuilds the answer field (which would lose its draft/focus).
+export function bindHint(button, panel, onReveal) {
+  if (!button || !panel) return;
+  button.addEventListener('click', () => {
+    const opening = panel.hidden;
+    panel.hidden = !opening;
+    button.setAttribute('aria-expanded', String(opening));
+    button.textContent = opening ? 'Hide hint' : 'Need a hint?';
+    if (opening) onReveal();
+  });
+}

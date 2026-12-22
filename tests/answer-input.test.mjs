@@ -41,3 +41,14 @@ test('checked answers remain read-only, and non-text questions focus the page',(
   focusCurrentView(main);
   assert.equal(doc.activeElement,main);
 });
+
+test('explicit hint toggles panel and records only reveals, without rebuilding answer',async()=>{
+  const {bindHint}=await import('../public/answer-input.mjs');
+  const panel={hidden:true},events={},attrs={};
+  const button={textContent:'Need a hint?',addEventListener(k,v){events[k]=v;},setAttribute(k,v){attrs[k]=v;}};
+  let reveals=0;
+  bindHint(button,panel,()=>reveals++);
+  events.click();assert.equal(panel.hidden,false);assert.equal(attrs['aria-expanded'],'true');assert.equal(reveals,1);
+  events.click();assert.equal(panel.hidden,true);assert.equal(attrs['aria-expanded'],'false');assert.equal(reveals,1);
+  events.click();assert.equal(panel.hidden,false);assert.equal(reveals,2);
+});
