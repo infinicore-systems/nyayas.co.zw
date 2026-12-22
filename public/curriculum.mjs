@@ -1,17 +1,17 @@
 // Original, deliberately constrained introductory curriculum.
 // All generated forms use explicitly supported human subject concords and verb stems.
-export const CURRICULUM = '2026.12.1';
+export const CURRICULUM = '2026.12.2';
 export const people = [
-  {id:'i',prefix:'ndi',pronoun:'I',object:'me',be:'am',present:'ndiri'},
-  {id:'you',prefix:'u',pronoun:'you',object:'you',be:'are',present:'uri'},
-  {id:'he',prefix:'a',pronoun:'he/she',object:'him/her',be:'is',present:'ari'},
-  {id:'we',prefix:'ti',pronoun:'we',object:'us',be:'are',present:'tiri'},
-  {id:'youpl',prefix:'mu',pronoun:'you (plural)',object:'you (plural)',be:'are',present:'muri'},
-  {id:'they',prefix:'va',pronoun:'they',object:'them',be:'are',present:'vari'},
+  {id:'i',prefix:'ndi',pronoun:'I',object:'me',be:'am',present:'ndiri',past:'nda'},
+  {id:'you',prefix:'u',pronoun:'you',object:'you',be:'are',present:'uri',past:'wa'},
+  {id:'he',prefix:'a',pronoun:'he/she',object:'him/her',be:'is',present:'ari',past:'a'},
+  {id:'we',prefix:'ti',pronoun:'we',object:'us',be:'are',present:'tiri',past:'ta'},
+  {id:'youpl',prefix:'mu',pronoun:'you (plural)',object:'you (plural)',be:'are',present:'muri',past:'ma'},
+  {id:'they',prefix:'va',pronoun:'they',object:'them',be:'are',present:'vari',past:'va'},
 ];
 export const verbs = [
   {id:'shanda',root:'shand',inf:'kushanda',en:'work',third:'works',ing:'working',past:'worked'},
-  {id:'taura',root:'taur',inf:'kutaura',en:'speak',third:'speaks',ing:'speaking',past:'spoke',alt:'talk',altThird:'talks',altIng:'talking'},
+  {id:'taura',root:'taur',inf:'kutaura',en:'speak',third:'speaks',ing:'speaking',past:'spoke',alt:'talk',altThird:'talks',altIng:'talking',altPast:'talked'},
   {id:'famba',root:'famb',inf:'kufamba',en:'walk',third:'walks',ing:'walking',past:'walked'},
   {id:'bika',root:'bik',inf:'kubika',en:'cook',third:'cooks',ing:'cooking',past:'cooked'},
   {id:'verenga',root:'vereng',inf:'kuverenga',en:'read',third:'reads',ing:'reading',past:'read'},
@@ -21,9 +21,12 @@ export const verbs = [
   {id:'uya',root:'uy',inf:'kuuya',en:'come',third:'comes',ing:'coming',past:'came'},
 ];
 const regular = verbs.slice(0,7);
+// "They read" can be present or past in English, so the past leaves out kuverenga.
+const pastVerbs = regular.filter(v=>v.id!=='verenga');
+const negativeVerbs = regular.filter(v=>['shanda','taura','bika','batsira'].includes(v.id));
 export const skills = [
   {id:'subject',name:'Who is doing it?',short:'People & prefixes',description:'Recognise the little prefixes that mark the person performing an action.',example:'Tinotaura',translation:'We speak.',parts:[['ti','we','subject'],['no','general present','tense'],['taura','speak','verb']],tip:'Listen for ndi-, u-, a-, ti-, mu- and va-. In respectful speech some plural forms refer to one person.'},
-  {id:'tense',name:'When is it happening?',short:'Time & tense',description:'Distinguish a general action, something happening now and a future action.',example:'Ndichashanda',translation:'I will work.',parts:[['ndi','I','subject'],['cha','will','tense'],['shanda','work','verb']],tip:'The general present uses -no-, the future uses -cha-, and actions in progress often use -ri ku-.'},
+  {id:'tense',name:'When is it happening?',short:'Time & tense',description:'Distinguish a general action, something happening now, a future action and a past one.',example:'Ndichashanda',translation:'I will work.',parts:[['ndi','I','subject'],['cha','will','tense'],['shanda','work','verb']],tip:'The general present uses -no-, the future uses -cha-, the past uses -ka-, and actions in progress often use -ri ku-.'},
   {id:'questions',name:'Ask and understand',short:'Everyday questions',description:'Recognise where, what, when and why in ordinary conversation.',example:'Uripi?',translation:'Where are you?',parts:[['u','you','subject'],['ri','are','tense'],['pi','where','object']],tip:'-pi often asks where. Rini means when; sei can ask why or how, depending on context.'},
   {id:'negative',name:'Say what is not',short:'Negatives',description:'Recognise frequent negative forms without losing the underlying meaning.',example:'Handizivi',translation:'I don’t know.',parts:[['ha','negative','neg'],['ndi','I','subject'],['ziv','know','verb'],['i','negative ending','ending']],tip:'In these general-present negatives, ha- marks negation, -no- disappears and the verb usually ends in -i.'},
   {id:'clause',name:'Connect your thoughts',short:'Connecting clauses',description:'Find the main thought, kuti, and the second thought.',example:'Handizivi kuti uripi',translation:'I don’t know where you are.',parts:[['Handizivi','I don’t know','subject'],['kuti','introduces a clause','tense'],['uripi','where you are','verb']],tip:'Break longer sentences into clauses rather than translating every word independently.'},
@@ -37,7 +40,7 @@ const personAliases = p => p.id==='he'?['he','she','he/she']:p.id==='youpl'?['yo
 const objAliases = p => p.id==='he'?['him','her','him/her']:p.id==='youpl'?['you','you all','you (plural)']: [p.object];
 const bank=[];
 // Other Shona answers accepted for English → Shona, by phrase ID. Mostly mu-, the
-// respectful or plural "you". Awaiting native-speaker review, like the curriculum.
+// respectful or plural "you". docs/shona-review.json records what has been checked.
 export const shonaAlternates = {
   'thanks':['Tatenda','Maita basa','Mazvita'],
   'greeting':['Makadini','Wakadii'],
@@ -53,6 +56,18 @@ export const shonaAlternates = {
   'want-help':['Ndinoda kuti mundibatsire'],
   'help-please':['Ndibatsireiwo'],
   'slow':['Taurai zvishoma nezvishoma'],
+  'live-where':['Munogara kupi','Unogarepi','Munogarepi'],
+  'name-ask':['Munonzi ani','Zita rako ndiani','Zita renyu ndiani'],
+  'want-what':['Munoda chii','Unodei','Munodei'],
+  'time-ask':['Nguvai'],
+  'know-doing-you':['Handizivi kuti muri kuitei'],
+  'know-when-you':['Handizivi kuti muchauya rini'],
+  'sure-where-you':['Ndinoziva kuti muripi'],
+  'you-helped-me':['Makandibatsira'],
+  'your-child':['Mwana wenyu'],
+  'your-dog':['Imbwa yenyu'],
+  'your-book':['Bhuku renyu'],
+  'meet':['Ndafara kukuzivai'],
 };
 // English "you" does not say whether it is familiar or respectful, so mu- is accepted too.
 const respectful=(p,rest,before='')=>p.id==='you'?{shona:[before+'mu'+rest]}:{};
@@ -76,6 +91,14 @@ for(const p of people) for(const v of regular){
     const alt=personAliases(p).flatMap(x=>[cap(x)+' '+(t==='now'?p.be+' '+v.ing:'will '+v.en),...(t==='future'?[cap(x)+' '+p.be+' going to '+v.en]:[]),...(v.alt?(t==='now'?[cap(x)+' '+p.be+' '+v.altIng]:[cap(x)+' will '+v.alt,cap(x)+' '+p.be+' going to '+v.alt]):[])]);
     pair('tense-'+t+'-'+p.id+'-'+v.id,'tense',sh,en,t==='now'?p.present+' plus '+v.inf+' expresses an action in progress.':'-cha- marks the future.',t==='now'?[[p.present,p.pronoun+' '+p.be,'subject'],[v.inf,v.ing,'verb']]:[[p.prefix,p.pronoun,'subject'],['cha','will','tense'],[v.root+'a',v.en,'verb']],alt,{pattern:'tense',person:p.id,verb:v.id,tense:t,...respectful(p,t==='now'?'ri '+v.inf:'cha'+v.root+'a')});
   }
+}
+for(const p of people) for(const v of pastVerbs){
+  const alt=personAliases(p).flatMap(x=>[cap(x)+' '+v.past,...(v.altPast?[cap(x)+' '+v.altPast]:[])]);
+  pair('tense-past-'+p.id+'-'+v.id,'tense',cap(p.past+'ka'+v.root+'a'),cap(p.pronoun)+' '+v.past,'-ka- marks the past. Before it, '+(p.past===p.prefix?p.prefix+'- stays the same':p.prefix+'- becomes '+p.past+'-')+'.',[[p.past,p.pronoun,'subject'],['ka','past','tense'],[v.root+'a',v.en,'verb']],alt,{pattern:'tense',person:p.id,verb:v.id,tense:'past',...(p.id==='you'?{shona:['maka'+v.root+'a']}:{})});
+}
+for(const p of people) for(const v of negativeVerbs){
+  const not=(p.id==='he'?'does':'do')+' not ';
+  pair('negative-'+p.id+'-'+v.id,'negative',cap('ha'+p.prefix+v.root+'i'),cap(p.pronoun)+' '+not+v.en,'ha- makes it negative, '+p.prefix+'- identifies '+p.pronoun+', and the final -a becomes -i.',[['ha','negative','neg'],[p.prefix,p.pronoun,'subject'],[v.root,v.en,'verb'],['i','negative ending','ending']],personAliases(p).flatMap(x=>[cap(x)+' '+not+v.en,...(v.alt?[cap(x)+' '+not+v.alt]:[])]),{pattern:'negative',person:p.id,verb:v.id,...respectful(p,v.root+'i','ha')});
 }
 for(const p of people.filter(p=>p.id!=='i')) for(const v of regular){
   const sh='Ndinoda kuti '+p.prefix+v.root+'e';
@@ -126,7 +149,61 @@ const fixed = [
  ['greeting','social','Makadii?','How are you?','A respectful greeting, also used for several people.',[['Makadii','how are you','verb']],['how are you doing']],
  ['thanks','social','Ndatenda.','Thank you.','An everyday expression of thanks.',[['Ndatenda','thank you','verb']],['thanks','thank you very much']],
 ];
-for(const q of fixed) pair(...q);
+const no=(sh,en)=>[sh,en,'neg'], link=['kuti','introduces clause','tense'];
+const more = [
+ ['live-where','questions','Unogara kupi?','Where do you live?','Unogara means you live; kupi asks where.',[['u','you','subject'],['no','general present','tense'],['gara','live','verb'],['kupi','where','object']],['where are you living','where do you stay']],
+ ['name-ask','questions','Unonzi ani?','What is your name?','Unonzi means you are called; ani asks who.',[['Unonzi','you are called','verb'],['ani','who','object']],['what are you called',"what's your name"]],
+ ['who-is-it','questions','Ndiani?','Who is it?','Ndiani asks who someone is. You can say it when someone knocks.',[['Ndi','it is','verb'],['ani','who','object']],['who is that',"who's it"]],
+ ['want-what','questions','Unoda chii?','What do you want?','Unoda means you want; chii asks what.',[['u','you','subject'],['no','general present','tense'],['da','want','verb'],['chii','what','object']],['what would you like']],
+ ['time-ask','questions','Inguvai?','What time is it?','Nguva means time; the ending -i asks what.',[['I','it is','subject'],['nguva','time','verb'],['i','what','object']],["what's the time",'what is the time']],
+ ['came-when','questions','Vakauya rini?','When did they come?','Vaka- is they in the past; rini asks when.',[['va','they','subject'],['ka','past','tense'],['uya','come','verb'],['rini','when','object']],['when did they arrive']],
+ ['what-he-doing','questions','Ari kuitei?','What is he/she doing?','Ari is he or she is; kuitei asks what someone is doing.',[['Ari','he/she is','subject'],['kuitei','doing what','verb']],['what is he doing','what is she doing']],
+ ['know-no-he','negative','Haazivi.','He/she does not know.','ha- is the negative and a- identifies he or she.',[['ha','negative','neg'],['a','he/she','subject'],['ziv','know','verb'],['i','negative ending','ending']],['he does not know','she does not know']],
+ ['know-no-we','negative','Hatizivi.','We do not know.','ha- is the negative and ti- identifies we.',[['ha','negative','neg'],['ti','we','subject'],['ziv','know','verb'],['i','negative ending','ending']],[]],
+ ['understand-no-they','negative','Havanzwisisi.','They do not understand.','ha- is the negative and va- identifies they.',[['ha','negative','neg'],['va','they','subject'],['nzwisis','understand','verb'],['i','negative ending','ending']],[]],
+ ['know-where-they','clause','Handizivi kuti varipi.','I do not know where they are.','va- points to they. kuti links the two thoughts.',[no('Handizivi','I do not know'),link,['varipi','where they are','verb']],[]],
+ ['know-where-us','clause','Handizivi kuti tiripi.','I do not know where we are.','ti- points to we. kuti links the two thoughts.',[no('Handizivi','I do not know'),link,['tiripi','where we are','verb']],[]],
+ ['we-know-where-he','clause','Hatizivi kuti aripi.','We do not know where he/she is.','Hatizivi is we do not know; aripi is where he or she is.',[no('Hatizivi','we do not know'),link,['aripi','where he/she is','verb']],['we do not know where he is','we do not know where she is']],
+ ['he-know-where-i','clause','Haazivi kuti ndiripi.','He/she does not know where I am.','Haazivi is he or she does not know; ndiripi is where I am.',[no('Haazivi','he/she does not know'),link,['ndiripi','where I am','verb']],['he does not know where i am','she does not know where i am']],
+ ['know-doing-you','clause','Handizivi kuti uri kuitei.','I do not know what you are doing.','After kuti comes the question Uri kuitei: what you are doing.',[no('Handizivi','I do not know'),link,['uri kuitei','what you are doing','verb']],[]],
+ ['know-when-you','clause','Handizivi kuti uchauya rini.','I do not know when you will come.','-cha- marks the future and rini means when.',[no('Handizivi','I do not know'),link,['uchauya','you will come','verb'],['rini','when','object']],['i do not know when you are coming']],
+ ['sure-where-you','clause','Ndinoziva kuti uripi.','I know where you are.','Ndinoziva is I know, the opposite of Handizivi.',[['Ndinoziva','I know','subject'],link,['uripi','where you are','verb']],[]],
+ ['sure-he-works','clause','Ndinoziva kuti anoshanda.','I know that he/she works.','Here kuti means that. English can leave it out.',[['Ndinoziva','I know','subject'],link,['anoshanda','he/she works','verb']],['i know he/she works','i know that he works','i know that she works','i know he works','i know she works']],
+ ['think-come-tomorrow','clause','Ndinofunga kuti achauya mangwana.','I think he/she will come tomorrow.','Ndinofunga is I think; achauya is he or she will come.',[['Ndinofunga','I think','subject'],link,['achauya','he/she will come','verb'],['mangwana','tomorrow','object']],['i think he will come tomorrow','i think she will come tomorrow','i think that he/she will come tomorrow','i think that he will come tomorrow','i think that she will come tomorrow','i think he is coming tomorrow','i think she is coming tomorrow']],
+ ['think-they-working','clause','Ndinofunga kuti vari kushanda.','I think they are working.','Ndinofunga is I think; vari kushanda is they are working.',[['Ndinofunga','I think','subject'],link,['vari kushanda','they are working','verb']],['i think that they are working']],
+ ['they-said-come','clause','Vakandiudza kuti vachauya.','They told me that they will come.','Vakandiudza is they told me; vachauya is they will come.',[['Vakandiudza','they told me','subject'],link,['vachauya','they will come','verb']],['they told me they will come','they told me that they would come','they told me they would come']],
+ ['understand-want-he','clause','Handinzwisisi kuti anodei.','I do not understand what he/she wants.','Handinzwisisi is I do not understand; anodei is what he or she wants.',[no('Handinzwisisi','I do not understand'),link,['anodei','what he/she wants','verb']],['i do not understand what he wants','i do not understand what she wants']],
+ ['tell-him-future','object','Ndichamuudza.','I will tell him/her.','-mu- is him or her, between the tense and the verb.',[['ndi','I','subject'],['cha','will','tense'],['mu','him/her','object'],['udza','tell','verb']],['i will tell him','i will tell her']],
+ ['tell-them-future','object','Ndichavaudza.','I will tell them.','-va- is them, between the tense and the verb.',[['ndi','I','subject'],['cha','will','tense'],['va','them','object'],['udza','tell','verb']],[]],
+ ['he-told-me','object','Akandiudza.','He/she told me.','a- is he or she; -ndi- is me.',[['a','he/she','subject'],['ka','past','tense'],['ndi','me','object'],['udza','tell','verb']],['he told me','she told me']],
+ ['they-told-me','object','Vakandiudza.','They told me.','va- at the start is they; -ndi- is me.',[['va','they','subject'],['ka','past','tense'],['ndi','me','object'],['udza','tell','verb']],[]],
+ ['he-told-us','object','Akatiudza.','He/she told us.','a- is he or she; -ti- is us.',[['a','he/she','subject'],['ka','past','tense'],['ti','us','object'],['udza','tell','verb']],['he told us','she told us']],
+ ['they-will-tell-us','object','Vachatiudza.','They will tell us.','va- is they; -ti- is us.',[['va','they','subject'],['cha','will','tense'],['ti','us','object'],['udza','tell','verb']],[]],
+ ['help-you-future','object','Ndichakubatsira.','I will help you.','-ku- is you, the person being helped.',[['ndi','I','subject'],['cha','will','tense'],['ku','you','object'],['batsira','help','verb']],[]],
+ ['he-helped-me','object','Akandibatsira.','He/she helped me.','a- is he or she; -ndi- is me.',[['a','he/she','subject'],['ka','past','tense'],['ndi','me','object'],['batsira','help','verb']],['he helped me','she helped me']],
+ ['we-helped-them','object','Takavabatsira.','We helped them.','ta- is we in the past; -va- is them.',[['ta','we (past form)','subject'],['ka','past','tense'],['va','them','object'],['batsira','help','verb']],[]],
+ ['they-helped-us','object','Vakatibatsira.','They helped us.','va- is they; -ti- is us.',[['va','they','subject'],['ka','past','tense'],['ti','us','object'],['batsira','help','verb']],[]],
+ ['you-helped-me','object','Wakandibatsira.','You helped me.','wa- is you in the past; -ndi- is me.',[['wa','you (past form)','subject'],['ka','past','tense'],['ndi','me','object'],['batsira','help','verb']],[]],
+ ['your-child','noun','Mwana wako.','Your child.','-ko means your, for one person you know well. w- agrees with mwana.',[['mwana','child','verb'],['wako','your','object']],[]],
+ ['his-child','noun','Mwana wake.','His/her child.','-ke means his or her. Shona uses the same word for both.',[['mwana','child','verb'],['wake','his/her','object']],['his child','her child']],
+ ['our-child','noun','Mwana wedu.','Our child.','-edu means our. w- agrees with mwana.',[['mwana','child','verb'],['wedu','our','object']],[]],
+ ['our-children','noun','Vana vedu.','Our children.','-edu means our. v- agrees with vana.',[['vana','children','verb'],['vedu','our','object']],['our kids']],
+ ['their-children','noun','Vana vavo.','Their children.','-avo means their. v- agrees with vana.',[['vana','children','verb'],['vavo','their','object']],['their kids']],
+ ['your-dog','noun','Imbwa yako.','Your dog.','-ko means your. y- agrees with one imbwa.',[['imbwa','dog','verb'],['yako','your','object']],[]],
+ ['his-dog','noun','Imbwa yake.','His/her dog.','-ke means his or her. y- agrees with one imbwa.',[['imbwa','dog','verb'],['yake','his/her','object']],['his dog','her dog']],
+ ['our-dog','noun','Imbwa yedu.','Our dog.','-edu means our. y- agrees with one imbwa.',[['imbwa','dog','verb'],['yedu','our','object']],[]],
+ ['your-book','noun','Bhuku rako.','Your book.','-ko means your. r- agrees with bhuku.',[['bhuku','book','verb'],['rako','your','object']],[]],
+ ['his-book','noun','Bhuku rake.','His/her book.','-ke means his or her. r- agrees with bhuku.',[['bhuku','book','verb'],['rake','his/her','object']],['his book','her book']],
+ ['our-books','noun','Mabhuku edu.','Our books.','edu means our with plural mabhuku.',[['mabhuku','books','verb'],['edu','our','object']],[]],
+ ['our-school','noun','Chikoro chedu.','Our school.','-edu means our. ch- agrees with chikoro.',[['chikoro','school','verb'],['chedu','our','object']],[]],
+ ['their-school','noun','Chikoro chavo.','Their school.','-avo means their. ch- agrees with chikoro.',[['chikoro','school','verb'],['chavo','their','object']],[]],
+ ['meet','social','Ndafara kukuziva.','Nice to meet you.','Ndafara means I am happy; kukuziva means to know you.',[['Ndafara','I am happy','verb'],['kukuziva','to know you','object']],['pleased to meet you','i am happy to meet you','i am happy to know you','good to meet you']],
+ ['name-tell','social','Ndinonzi Tariro.','My name is Tariro.','Ndinonzi means I am called. Replace Tariro with your own name.',[['Ndinonzi','I am called','verb'],['Tariro','a name','object']],['i am called tariro','i am tariro']],
+ ['please','social','Ndapota.','Please.','Use this to make a request more polite.',[['Ndapota','please','verb']],[]],
+ ['see-tomorrow','social','Tichaonana mangwana.','See you tomorrow.','Tichaonana means we will see each other; mangwana means tomorrow.',[['Tichaonana','we will see each other','verb'],['mangwana','tomorrow','object']],['we will see each other tomorrow','i will see you tomorrow']],
+ ['excuse-me','social','Pamusoroi.','Excuse me.','A polite way to get someone’s attention or interrupt.',[['Pamusoroi','excuse me','verb']],['pardon me','sorry to interrupt']],
+];
+for(const q of [...fixed,...more]) pair(...q);
 // Extra subject-identification drills to isolate who, with no vocabulary distraction.
 for(const p of people) for(const v of regular.slice(0,4)){
   const sh=cap(p.prefix+'no'+v.root+'a');
@@ -137,6 +214,7 @@ export const byId = Object.freeze(Object.fromEntries(bank.map(q=>[q.id,q])));
 export const diagnosticIds = ['what-do-r','where-went-r','come-tomorrow-r','who-we-shanda','know-where-he-r','want-help-r','tell-future-r','my-book-r','negative-placeholder','wish-we-shanda-p','repeat-r'].map(id=>id==='negative-placeholder'?'want-no-r':id);
 export function sentence(p,v,t){
   if(t==='now') return {sh:cap(p.present+' '+v.inf),en:cap(p.pronoun)+' '+p.be+' '+v.ing,parts:[[p.present,p.pronoun+' '+p.be,'subject'],[v.inf,v.ing,'verb']]};
+  if(t==='past') return {sh:cap(p.past+'ka'+v.root+'a'),en:cap(p.pronoun)+' '+v.past,parts:[[p.past,p.pronoun,'subject'],['ka','past','tense'],[v.root+'a',v.en,'verb']]};
   const marker=t==='future'?'cha':'no';
   return {sh:cap(p.prefix+marker+v.root+'a'),en:cap(p.pronoun)+' '+(t==='future'?'will '+v.en:p.id==='he'?v.third:v.en),parts:[[p.prefix,p.pronoun,'subject'],[marker,t==='future'?'will':'general present','tense'],[v.root+'a',v.en,'verb']]};
 }

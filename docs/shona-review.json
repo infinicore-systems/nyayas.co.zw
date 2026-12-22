@@ -1,0 +1,209 @@
+{
+  "reviews": [
+    {
+      "date": "2026-12-22",
+      "reviewer": "Native speaker, name not recorded",
+      "source": "Reported by the project owner. All items were correct as written.",
+      "patterns": [
+        "subject-*",
+        "tense-now-*",
+        "tense-future-*",
+        "wish-*",
+        "own-*"
+      ],
+      "exercises": [
+        "what-do",
+        "where-went",
+        "come-tomorrow",
+        "where-you",
+        "where-he",
+        "where-they",
+        "where-us",
+        "when-go",
+        "know-no",
+        "want-no",
+        "understand-no",
+        "can-no",
+        "talk-no",
+        "know-where-he",
+        "know-where-you",
+        "understand-want",
+        "wish-go-them",
+        "wish-come-you",
+        "want-help",
+        "tell-future",
+        "tell-past",
+        "tell-them",
+        "tell-you",
+        "my-child",
+        "my-children",
+        "my-dog",
+        "my-dogs",
+        "my-book",
+        "my-books",
+        "my-school",
+        "repeat",
+        "slow",
+        "meaning",
+        "heard",
+        "understood",
+        "learning",
+        "help-please",
+        "greeting",
+        "thanks"
+      ],
+      "acceptedAnswers": {
+        "what-do": [
+          "Muri kuitei"
+        ],
+        "where-went": [
+          "Makaendepi nezuro"
+        ],
+        "where-you": [
+          "Muripi"
+        ],
+        "when-go": [
+          "Muchaenda rini"
+        ],
+        "know-where-you": [
+          "Handizivi kuti muripi"
+        ],
+        "understand-want": [
+          "Handinzwisisi kuti munodei"
+        ],
+        "wish-come-you": [
+          "Ndinoda kuti muuye mangwana"
+        ],
+        "want-help": [
+          "Ndinoda kuti mundibatsire"
+        ],
+        "slow": [
+          "Taurai zvishoma nezvishoma"
+        ],
+        "meaning": [
+          "Munorevei"
+        ],
+        "heard": [
+          "Mati chii"
+        ],
+        "help-please": [
+          "Ndibatsireiwo"
+        ],
+        "greeting": [
+          "Makadini",
+          "Wakadii"
+        ],
+        "thanks": [
+          "Tatenda",
+          "Maita basa",
+          "Mazvita"
+        ]
+      },
+      "grammar": "All lesson text and tips in version 0.4.0"
+    }
+  ],
+  "awaiting": {
+    "patterns": [
+      "tense-past-*",
+      "negative-*"
+    ],
+    "exercises": [
+      "live-where",
+      "name-ask",
+      "who-is-it",
+      "want-what",
+      "time-ask",
+      "came-when",
+      "what-he-doing",
+      "know-no-he",
+      "know-no-we",
+      "understand-no-they",
+      "know-where-they",
+      "know-where-us",
+      "we-know-where-he",
+      "he-know-where-i",
+      "know-doing-you",
+      "know-when-you",
+      "sure-where-you",
+      "sure-he-works",
+      "think-come-tomorrow",
+      "think-they-working",
+      "they-said-come",
+      "understand-want-he",
+      "tell-him-future",
+      "tell-them-future",
+      "he-told-me",
+      "they-told-me",
+      "he-told-us",
+      "they-will-tell-us",
+      "help-you-future",
+      "he-helped-me",
+      "we-helped-them",
+      "they-helped-us",
+      "you-helped-me",
+      "your-child",
+      "his-child",
+      "our-child",
+      "our-children",
+      "their-children",
+      "your-dog",
+      "his-dog",
+      "our-dog",
+      "your-book",
+      "his-book",
+      "our-books",
+      "our-school",
+      "their-school",
+      "meet",
+      "name-tell",
+      "please",
+      "see-tomorrow",
+      "excuse-me"
+    ],
+    "acceptedAnswers": {
+      "live-where": [
+        "Munogara kupi",
+        "Unogarepi",
+        "Munogarepi"
+      ],
+      "name-ask": [
+        "Munonzi ani",
+        "Zita rako ndiani",
+        "Zita renyu ndiani"
+      ],
+      "want-what": [
+        "Munoda chii",
+        "Unodei",
+        "Munodei"
+      ],
+      "time-ask": [
+        "Nguvai"
+      ],
+      "know-doing-you": [
+        "Handizivi kuti muri kuitei"
+      ],
+      "know-when-you": [
+        "Handizivi kuti muchauya rini"
+      ],
+      "sure-where-you": [
+        "Ndinoziva kuti muripi"
+      ],
+      "you-helped-me": [
+        "Makandibatsira"
+      ],
+      "your-child": [
+        "Mwana wenyu"
+      ],
+      "your-dog": [
+        "Imbwa yenyu"
+      ],
+      "your-book": [
+        "Bhuku renyu"
+      ],
+      "meet": [
+        "Ndafara kukuzivai"
+      ]
+    },
+    "grammar": "Lesson text changed in version 0.5.0: past tense, negatives with other people, thoughts before kuti, object markers and possessive endings"
+  }
+}

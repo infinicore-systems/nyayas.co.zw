@@ -253,7 +253,7 @@ function lessonView(s) {
   main.innerHTML = `${header(s.name, 'Let’s learn the pattern first, ' + state.learner.firstName + '.', 'Lesson')}
   <div class="lesson-grid"><div><section class="card teaching-card"><div class="learning-goal"><strong>By the end of this lesson</strong><p>${E(l.goal)}</p></div><h2>Understand the pattern</h2><p>${E(l.intro)}</p>
   <h3>Compare these examples</h3>${l.examples.map((x) => breakdown(x.parts, x.sh, x.en)).join('')}
-  ${l.table ? `<h3>${E(l.table.heading)}</h3><table class="lesson-table"><thead><tr>${l.table.columns.map((x) => `<th scope="col">${E(x)}</th>`).join('')}</tr></thead><tbody>${l.table.rows.map((r) => `<tr>${r.map((x, i) => `<td${i === 0 ? ' lang="sn"' : ''}>${E(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+  ${l.table ? `<h3>${E(l.table.heading)}</h3><table class="lesson-table"><thead><tr>${l.table.columns.map((x) => `<th scope="col">${E(x)}</th>`).join('')}</tr></thead><tbody>${l.table.rows.map((r) => `<tr>${r.map((x, i) => `<td${i < r.length - 1 ? ' lang="sn"' : ''}>${E(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
   <div class="lesson-tip"><strong>Remember this</strong><p>${E(l.takeaway)}</p></div>
   <p class="muted small">Say the examples aloud, spot the part that changes, then try a similar sentence. You can come back to this lesson at any time.</p>
   <div class="button-row">${btn('I’m ready — let’s practise →', 'start-exercise')}${btn('Explore sentence builder', 'builder', 'secondary')}</div></section></div>${sidebar(s.id)}</div>`;
@@ -368,6 +368,7 @@ function builder() {
     ['general', 'General present'],
     ['now', 'Happening now'],
     ['future', 'Future'],
+    ['past', 'Past'],
   ]
     .map(([id, n]) => `<option value="${id}" ${id === t ? 'selected' : ''}>${E(n)}</option>`)
     .join(
