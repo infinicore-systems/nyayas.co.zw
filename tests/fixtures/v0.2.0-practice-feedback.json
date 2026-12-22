@@ -1,0 +1,127 @@
+{
+  "format": "nyayas-progress",
+  "schemaVersion": 1,
+  "curriculumVersion": "2026.12.1",
+  "learner": {
+    "firstName": "Rudo"
+  },
+  "seed": "release-0.2.0",
+  "startedAt": "2026-12-22T09:16:41.246Z",
+  "phase": "practice",
+  "diagnosticIndex": 11,
+  "attempts": [
+    {
+      "id": "what-do-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T09:16:41.246Z"
+    },
+    {
+      "id": "where-went-r",
+      "mode": "diagnostic",
+      "answer": "Where did you go yesterday?",
+      "verdict": "correct",
+      "at": "2026-12-22T09:16:41.246Z"
+    },
+    {
+      "id": "come-tomorrow-r",
+      "mode": "diagnostic",
+      "answer": "something else",
+      "verdict": "self",
+      "at": "2026-12-22T09:16:41.246Z"
+    },
+    {
+      "id": "who-we-shanda",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T09:16:41.246Z"
+    },
+    {
+      "id": "know-where-he-r",
+      "mode": "diagnostic",
+      "answer": "I do not know where he/she is.",
+      "verdict": "correct",
+      "at": "2026-12-22T09:16:41.246Z"
+    },
+    {
+      "id": "want-help-r",
+      "mode": "diagnostic",
+      "answer": "something else",
+      "verdict": "review",
+      "at": "2026-12-22T09:16:41.247Z"
+    },
+    {
+      "id": "tell-future-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T09:16:41.247Z"
+    },
+    {
+      "id": "my-book-r",
+      "mode": "diagnostic",
+      "answer": "My book.",
+      "verdict": "correct",
+      "at": "2026-12-22T09:16:41.247Z"
+    },
+    {
+      "id": "want-no-r",
+      "mode": "diagnostic",
+      "answer": "something else",
+      "verdict": "review",
+      "at": "2026-12-22T09:16:41.247Z"
+    },
+    {
+      "id": "wish-we-shanda-p",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T09:16:41.247Z"
+    },
+    {
+      "id": "repeat-r",
+      "mode": "diagnostic",
+      "answer": "Could you repeat that?",
+      "verdict": "correct",
+      "at": "2026-12-22T09:16:41.247Z"
+    },
+    {
+      "id": "learning-r",
+      "mode": "practice",
+      "answer": "I am learning Shona.",
+      "verdict": "correct",
+      "at": "2026-12-22T09:16:41.247Z"
+    },
+    {
+      "id": "slow-p",
+      "mode": "practice",
+      "answer": "many thanks",
+      "verdict": "self",
+      "at": "2026-12-22T09:16:41.248Z"
+    },
+    {
+      "id": "thanks-r",
+      "mode": "practice",
+      "answer": "Thank you.",
+      "verdict": "correct",
+      "at": "2026-12-22T09:16:41.248Z"
+    },
+    {
+      "id": "help-please-p",
+      "mode": "practice",
+      "answer": "something else",
+      "verdict": "review",
+      "assisted": true,
+      "at": "2026-12-22T09:16:41.248Z"
+    }
+  ],
+  "currentId": "help-please-p",
+  "draft": "something else",
+  "answered": true,
+  "focus": "social",
+  "lessonPending": false,
+  "hintUsed": true,
+  "exportedAt": "2026-12-22T09:16:41.248Z"
+}

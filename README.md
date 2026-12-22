@@ -20,20 +20,25 @@ Nyayas was inspired by an adult learner with strong existing vocabulary who need
 
 ## Run locally
 
-Requires Node.js 20+ for tests and Python 3 for the static development server. No dependency install or transpilation.
+Requires Node.js 20+ for tests and Python 3 for the static development server. No transpilation, and the site and `npm test` need no dependencies. The browser test needs Playwright.
 
 ```bash
 npm test
 npm start
 # Open http://localhost:8080
+
+# Browser test
+npm ci
+npx playwright install chromium
+npm run test:browser
 ```
 
 ## Netlify
 
-The authoritative source is `infinicore-systems/nyayas.co.zw`. The static output is `public/`. Run tests locally or in CI. There is no build command or environment secret.
+The authoritative source is `infinicore-systems/nyayas.co.zw`. The static output is `public/`. GitHub Actions runs the unit and browser tests on every pull request. The Netlify build command is `npm test`, so a failing unit test stops a deploy. There is no environment secret.
 
 1. Create/select the dedicated Nyayas Netlify account/team, then import the public repository.
-2. Set production branch to `main`; leave build command blank, publish directory `public` (already in `netlify.toml`).
+2. Set production branch to `main`; the build command `npm test` and publish directory `public` are already in `netlify.toml`.
 3. Deploy to the generated Netlify preview URL and verify onboarding, assessment, export, import, sharing fallback and mobile layout.
 4. Only after sign-off, add `nyayas.co.zw` as a custom domain. Inventory the existing site, DNS and mail records before detaching the domain from the former Netlify site. Follow the new site's exact DNS and TLS instructions; do not alter MX, SPF, DKIM or DMARC records. Keep the old site available as a rollback destination until the new endpoint and certificate work.
 5. Add a www redirect only if required and verify renewal/ownership of the domain.
@@ -47,13 +52,14 @@ public/
   curriculum.mjs    reviewed-by-design templates + curated seed entries
   lessons.mjs       worked examples and pattern-based exercise hints
   engine.mjs        deterministic adaptive selection, grading, import/export
+  migrations.mjs    steps that carry saved files to a new curriculum version
   app.mjs           browser UI and native attachment sharing
-tests/              dependency-free engine tests
+tests/              dependency-free unit tests, saved-file samples and a browser test
 docs/               privacy, curriculum, schema and release notes
 netlify.toml        publish and security header configuration
 ```
 
-The site has one trust boundary: the learner's browser. The application never transmits a learner's name, answers or contacts to Nyayas. Static hosting itself may process routine request metadata. Progress exports are unencrypted and belong to the learner. Import validates size, schema, curriculum version, history and expected exercise position; this is not a signed or tamper-proof credential.
+The site has one trust boundary: the learner's browser. The application never transmits a learner's name, answers or contacts to Nyayas. Static hosting itself may process routine request metadata. Progress exports are unencrypted and belong to the learner. Import validates size, schema, history and expected exercise position; this is not a signed or tamper-proof credential.
 
 See [learning design](docs/LEARNING.md), [privacy and progress format](docs/PRIVACY.md), and [deployment checklist](docs/DEPLOYMENT.md).
 
