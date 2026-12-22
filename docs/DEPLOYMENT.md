@@ -26,7 +26,7 @@ Last checked 22 December 2026, version 0.4.0. The site is live at https://nyayas
 About ten minutes per phone. Use Chrome on Android and Safari on iPhone. Write down the phone model and anything that looks wrong.
 
 1. Open https://nyayas.co.zw from a link sent in WhatsApp. The link should show a picture and a title.
-2. Enter a first name, turn on **Remember me on this device** and start.
+2. The welcome should greet you with **Makadii?** Choose **Show me the meaning**, then **Let’s begin**. Enter a first name, turn on **Remember me on this device** and start.
 3. Type an answer and press Enter or Done on the keyboard. The feedback should appear without scrolling to find it.
 4. Skip the rest of the assessment and start the lesson. No text should be cut off, and nothing should scroll sideways.
 5. Half type an answer, close the browser completely, reopen the site and choose **Continue learning**. The half-typed answer should be there.

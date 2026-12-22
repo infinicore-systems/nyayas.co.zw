@@ -41,7 +41,8 @@ after(async () => {
   server?.close();
 });
 
-async function openPage(t, viewport, onDialog = (dialog) => dialog.accept()) {
+// Most tests begin at the start page; the welcome has its own test.
+async function openPage(t, viewport, onDialog = (dialog) => dialog.accept(), path = '/#start') {
   const context = await browser.newContext({ viewport });
   t.after(() => context.close());
   const page = await context.newPage();
@@ -53,7 +54,7 @@ async function openPage(t, viewport, onDialog = (dialog) => dialog.accept()) {
     if (!url.startsWith(origin) && !url.startsWith('blob:')) problems.push('External request: ' + url);
   });
   page.on('dialog', onDialog);
-  await page.goto(origin);
+  await page.goto(origin + path);
   return { page, problems };
 }
 
@@ -318,5 +319,41 @@ test('a damaged copy, or a browser that blocks saving, does not stop learning', 
   await begin(page, 'Test');
   await page.click('[data-view=save]');
   assert.match(await page.innerText('.export-card'), /does not allow saving on this device/);
+  assert.deepEqual(problems, []);
+});
+
+test('a new visitor is greeted once, and can skip or continue by keyboard', async (t) => {
+  const { page, problems } = await openPage(t, { width: 360, height: 640 }, undefined, '/');
+  const action = () => page.evaluate(() => document.activeElement.dataset.action);
+  assert.equal(await page.innerText('h1[lang=sn]'), byId['greeting-r'].prompt);
+  assert.equal(await page.locator('#start-form').count(), 0);
+  // Both choices are visible on a small phone without scrolling.
+  for (const button of await page.locator('.greeting button').all()) {
+    const box = await button.boundingBox();
+    assert.ok(box.height >= 44);
+    assert.ok(box.y + box.height <= 640);
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+
+  await page.focus('[data-action=reveal-greeting]');
+  await page.keyboard.press('Enter');
+  assert.match(await page.innerText('.greeting-reveal'), /How are you\?/);
+  const next = await page.locator('.greeting [data-action=begin]').boundingBox();
+  assert.ok(next.y + next.height <= 640);
+  await page.keyboard.press('Tab');
+  assert.equal(await action(), 'begin');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#start-form');
+  assert.deepEqual(await stored(page), []);
+  await page.reload();
+  assert.equal(await page.locator('#start-form').count(), 1, 'A reload does not repeat the welcome.');
+
+  await page.goto('about:blank');
+  await page.goto(origin);
+  await page.click('.greeting-skip');
+  await begin(page, 'Test', { remember: true });
+  await page.goto('about:blank');
+  await page.goto(origin);
+  assert.match(await page.innerText('.saved-card'), /Welcome back, Test/, 'Saved progress comes first.');
   assert.deepEqual(problems, []);
 });

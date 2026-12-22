@@ -31,6 +31,7 @@ import {
 import { lessons, exerciseHint } from './lessons.mjs';
 import { focusCurrentView, bindAnswerInput, bindHint } from './answer-input.mjs';
 import { createDeviceStore } from './device-store.mjs';
+import { greetingView, shouldGreet, START_HASH } from './greeting.mjs';
 const device = createDeviceStore(() => localStorage);
 const main = document.querySelector('#main'),
   nav = document.querySelector('#nav'),
@@ -38,7 +39,8 @@ const main = document.querySelector('#main'),
   toast = document.querySelector('#toast');
 let state = null,
   contacts = { email: '', phone: '' },
-  view = 'welcome',
+  view = shouldGreet({ hash: location.hash, hasSavedCopy: device.read() !== null }) ? 'greeting' : 'welcome',
+  greetingRevealed = false,
   selection = '',
   notice = '',
   timer,
@@ -89,7 +91,8 @@ function render() {
         )
         .join('')
     : '';
-  if (view === 'welcome') welcome();
+  if (view === 'greeting') main.innerHTML = greetingView(E, greetingRevealed);
+  else if (view === 'welcome') welcome();
   else if (view === 'learn') learn();
   else if (view === 'builder') builder();
   else if (view === 'progress') progress();
@@ -150,6 +153,10 @@ function switchView(v) {
   notice = '';
   render();
   focusRenderedView();
+}
+function leaveGreeting() {
+  history.replaceState(null, '', START_HASH);
+  switchView('welcome');
 }
 function savedCard() {
   const saved = savedOnDevice();
@@ -486,7 +493,7 @@ document.querySelector('#privacy').addEventListener('click', showPrivacy);
 document.querySelector('#home').addEventListener('click', (e) => {
   e.preventDefault();
   if (state) switchView('learn');
-  else switchView('welcome');
+  else leaveGreeting();
 });
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-action],[data-view],[data-focus]');
@@ -509,6 +516,14 @@ document.addEventListener('click', (e) => {
     return;
   }
   switch (target.dataset.action) {
+    case 'reveal-greeting':
+      greetingRevealed = true;
+      render();
+      main.querySelector('#greeting-reveal').focus({ preventScroll: true });
+      break;
+    case 'begin':
+      leaveGreeting();
+      break;
     case 'privacy':
       showPrivacy();
       break;

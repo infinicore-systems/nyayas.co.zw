@@ -77,6 +77,23 @@ footer a:focus-visible,footer button:focus-visible{outline-color:var(--gold)}
 .summary-cta{margin:12px 0 22px}
 .practice-progress-note{margin:7px 0 12px}
 
+/* Short welcome before the start page. */
+.greeting{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:min(620px,70vh);padding:40px 24px;border-radius:30px;color:#fffefa;background:radial-gradient(ellipse at 50% 25%,#1b6340,#123c28 65%)}
+.greeting-emblem{width:clamp(120px,24vh,190px);height:auto;padding:16px;margin-bottom:24px;border-radius:50%;background:#fffefa}
+.greeting-emblem.turning{animation:greeting-turn 1.8s ease-out}
+.greeting .eyebrow{color:var(--gold);margin-bottom:10px}
+.greeting h1{font-size:clamp(48px,12vw,88px);margin-bottom:16px}
+.greeting p{max-width:440px;font-size:17px;color:#e1ecdf}
+.greeting .greeting-meaning{margin:0 auto 10px;font:600 28px/1.2 Georgia,serif;color:var(--gold)}
+.greeting-reveal:focus{outline:none}
+.greeting .primary{min-height:50px;margin-top:6px;padding-inline:28px;background:var(--gold);color:var(--deep)}
+.greeting .primary:hover{background:#ffe17b}
+.greeting-skip{min-height:44px;margin-top:8px;font-size:15px}
+.greeting button:focus-visible{outline-color:#fffefa}
+@keyframes greeting-turn{from{transform:perspective(900px) rotateY(-360deg);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.greeting-emblem.turning{animation:none}}
+@media(max-width:470px){.greeting{padding:26px 20px}.greeting-emblem{margin-bottom:18px}}
+
 /* Feedback and touch targets. */
 .feedback:focus{outline:none}
 .feedback.missed{background:#fbeeea;border-color:#e6bfb6}
