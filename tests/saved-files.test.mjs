@@ -10,11 +10,11 @@ const read=name=>readFileSync(new URL(name,fixtures),'utf8');
 const released=readdirSync(fixtures).filter(name=>name.startsWith('v'));
 
 test('files saved by every released version still open with nothing lost',()=>{
-  assert.ok(released.length>=4);
+  assert.ok(released.length>=5);
   for(const name of released){
     const file=JSON.parse(read(name)), state=importProgress(read(name));
     assert.deepEqual(state.attempts,file.attempts,name);
-    for(const key of ['phase','diagnosticIndex','currentId','draft','answered','seed'])assert.equal(state[key],file[key],name+' '+key);
+    for(const key of ['phase','diagnosticIndex','currentId','draft','answered','seed','focus','focusFrom'])assert.equal(state[key],file[key],name+' '+key);
     assert.deepEqual(importProgress(exportProgress(state)),state,name);
   }
 });
