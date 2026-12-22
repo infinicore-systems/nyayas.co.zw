@@ -1,5 +1,6 @@
 import {skills,people,verbs,byId,diagnosticIds,questions,sentence,CURRICULUM} from './curriculum.mjs';
 import {newSession,statistics,recommend,submit,advance,beginPractice,exportProgress,importProgress,evaluate,markVariant,encouragement,MAX_BYTES} from './engine.mjs';
+import {focusCurrentView,bindAnswerInput} from './answer-input.mjs';
 const main=document.querySelector('#main'),nav=document.querySelector('#nav'),dialog=document.querySelector('#dialog'),toast=document.querySelector('#toast');
 let state=null,contacts={email:'',phone:''},view='welcome',selection='',notice='',timer,historyLimit=20, builderValues={person:'i',verb:'shanda',tense:'general'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,7 +20,8 @@ function render(){
   else if(view==='save') save();
   main.dataset.view=view;
 }
-function switchView(v){view=v;notice='';render();window.scrollTo({top:0,behavior:'instant'});main.focus({preventScroll:true});}
+function focusRenderedView(){window.scrollTo({top:0,behavior:'instant'});focusCurrentView(main);}
+function switchView(v){view=v;notice='';render();focusRenderedView();}
 function welcome(){
   main.innerHTML=`<div class="welcome-grid">
   <section class="hero"><div class="eyebrow">A language for everyday life</div><h1>Speak Shona.<br><span class="hero-accent">Feel at home.</span></h1><p>You may know more Shona than you realise. Let’s connect the words you know, build sentences, and help you join the conversation.</p>
@@ -65,7 +67,7 @@ function learn(){
   main.innerHTML=`${header(title,diag?'No pressure, '+state.learner.firstName+'. Tell us what you recognise.':'One pattern at a time, '+state.learner.firstName+'.',diag?'Assessment':'Adaptive practice')}
   <div class="lesson-grid"><div><div class="progress-label"><span>${diag?'Question '+(state.diagnosticIndex+1)+' of '+diagnosticIds.length:'Your skill journey'}</span><span>${percent}%</span></div><div class="progress-strip"><div class="progress-fill" style="width:${percent}%"></div></div>
   <section class="card exercise-card" aria-label="Current exercise"><div class="exercise-type"><span class="circle">${diag?'?':'↔'}</span>${E(labelDirection(q))}</div><p class="prompt" lang="${q.direction==='en-sn'?'en':'sn'}">${E(q.prompt)}</p><form id="answer-form">
-  ${q.options?`<div class="options" role="group" aria-label="Choose who is performing the action">${q.options.map(x=>`<button type="button" class="option ${(state.draft===x?'selected':'')}" aria-pressed="${state.draft===x}" data-option="${E(x)}" ${state.answered?'disabled':''}>${E(x)}</button>`).join('')}</div>`:`<label for="answer" class="prompt-note">Your translation</label><textarea rows="2" id="answer" class="answer-input" maxlength="500" placeholder="Type what you think it means…" ${state.answered?'disabled':''}>${E(state.draft)}</textarea>`}
+  ${q.options?`<p class="prompt-note">Choose one answer below.</p><div class="options" role="group" aria-label="Choose who is performing the action">${q.options.map(x=>`<button type="button" class="option ${(state.draft===x?'selected':'')}" aria-pressed="${state.draft===x}" data-option="${E(x)}" ${state.answered?'disabled':''}>${E(x)}</button>`).join('')}</div>`:`<label for="answer" class="prompt-note">${state.answered?'Your checked answer':'Your translation'}</label><textarea rows="2" id="answer" class="answer-input" maxlength="500" inputmode="text" lang="${q.direction==='en-sn'?'sn':'en'}" ${q.direction==='en-sn'?'spellcheck="false" autocorrect="off"':''} placeholder="${state.answered?'Skipped':'Tap here and type your translation…'}" ${state.answered?'readonly':''}>${E(state.draft)}</textarea>`}
   ${!state.answered?`<div class="exercise-actions">${btn('I’m not sure','skip','ghost')}<button class="primary" type="button" id="check">Check my answer →</button></div>`:''}</form>
   ${state.answered?`<section class="feedback ${E(last.verdict)}" aria-live="polite"><h3>${E(encouragement(state))}</h3><p>${E(last.verdict==='self'?'Your answer is marked as self-reviewed, not automatically confirmed.':evaluate(q,last.answer).note)}</p><div class="answer-label">Expected answer</div><div class="correct-answer" lang="${q.direction==='en-sn'?'sn':'en'}">${E(q.answer)}</div>${breakdown(q.parts,q.direction==='en-sn'?q.answer:q.prompt,q.direction==='en-sn'?q.prompt:q.direction==='who'?q.answer+' (subject)':q.answer)}<p>${E(q.explain)}</p>${!diag?lessonExample(s):''}<div class="button-row">${['review','partial'].includes(last.verdict)?btn('My wording is also valid','variant','secondary'):''}${btn(diag && state.diagnosticIndex===diagnosticIds.length-1?'See my learning plan →':'Next question →','next')}</div></section>`:!diag?`<details class="lesson-tip"><summary>Need a hint?</summary><p>${E(s.tip)}</p></details>`:''}
   </section></div>${sidebar(q.skill)}</div>`;
@@ -81,7 +83,7 @@ function learn(){
   };
   form.addEventListener('submit',e=>{e.preventDefault();checkAnswer();});
   form.querySelector('#check')?.addEventListener('click',checkAnswer);
-  document.querySelector('#answer')?.addEventListener('input',e=>{state.draft=e.target.value;});
+  bindAnswerInput(form.querySelector('#answer'),value=>{state.draft=value;});
   document.querySelectorAll('[data-option]').forEach(b=>b.addEventListener('click',()=>{
     if(state.answered)return;state.draft=b.dataset.option;document.querySelectorAll('[data-option]').forEach(x=>{const yes=x===b;x.classList.toggle('selected',yes);x.setAttribute('aria-pressed',String(yes));});
   }));
@@ -129,7 +131,7 @@ document.addEventListener('click',e=>{
   switch(target.dataset.action){
     case 'privacy':showPrivacy();break;
     case 'skip':answer('');break;
-    case 'next':state=advance(state);render();main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});break;
+    case 'next':state=advance(state);render();focusRenderedView();break;
     case 'practice':state=beginPractice(state);switchView('learn');break;
     case 'variant':state=markVariant(state);render();break;
     case 'adaptive':if(state.phase==='practice'){if(!state.answered&&state.draft.trim()&&!confirm('Discard your unfinished answer and return to adaptive practice?'))break;state=beginPractice(state);switchView('learn');}break;
