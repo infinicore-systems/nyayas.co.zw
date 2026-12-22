@@ -55,6 +55,7 @@ public/
   engine.mjs        deterministic adaptive selection, grading, import/export
   migrations.mjs    steps that carry saved files to a new curriculum version
   app.mjs           browser UI and native attachment sharing
+  greeting.mjs      short, skippable welcome for new visitors
 tests/              dependency-free unit tests, saved-file samples and a browser test
 docs/               privacy, curriculum, schema and release notes
 netlify.toml        publish and security header configuration
