@@ -31,7 +31,7 @@
 }
 ```
 
-Attempt records hold stable exercise ID, mode, learner answer, verdict and timestamp, with optional `assisted: true` for guided practice. The additive lesson and hint fields are optional on legacy v1 exports. Those files continue to import; in-progress drafts and feedback remain intact, and a fresh practice question opens its lesson first. Older practice attempts did not track hints. Prompt/expected answer/explanation are reconstructed from the versioned curriculum. The file is portable and readable; it is not encrypted, authenticated, or a credential. Do not trust it as proof of fluency.
+Attempt records hold stable exercise ID, mode, learner answer, verdict and timestamp, with optional `assisted: true` for guided practice. While a learner-chosen skill is in `focus`, an optional `focusFrom` holds the number of attempts recorded when it was chosen. The additive lesson and hint fields are optional on legacy v1 exports. Those files continue to import; in-progress drafts and feedback remain intact, and a fresh practice question opens its lesson first. Older practice attempts did not track hints. Prompt/expected answer/explanation are reconstructed from the versioned curriculum. The file is portable and readable; it is not encrypted, authenticated, or a credential. Do not trust it as proof of fluency.
 
 Importer caps bytes/records/field lengths, checks the schema version, canonical known question IDs and diagnostic sequence, keeps the recorded verdicts, validates current question state, and discards unknown keys. No executable content. Rendering escapes untrusted values. Unsupported versions fail clearly and do not overwrite a current session.
 

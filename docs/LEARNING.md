@@ -3,7 +3,7 @@
 ## Model
 The experience starts with eleven written diagnostic questions across nine skill areas: person/subject markers, tense, questions, negatives, clauses, requests, object prefixes, noun-class agreement and functional social speech. Each automatically confirmed answer is one point. Partial, skipped, unmatched and self-reviewed answers provide learning context but do not add points. The initial placement bands are Foundation (0–3), Pattern builder (4–7) and Extending understanding (8–11); they are transparent pilot heuristics, not validated language proficiency or a listening/speaking assessment.
 
-Each skill has a lesson with contrasting examples, a takeaway, and a reference chart where helpful. Lessons appear before practice begins and when adaptive learning changes skill; learners can review the lesson and choose skills from Progress. Adaptive selection prioritises foundational gaps and stays with a skill until independent practice is strong. The lesson can be reviewed mid-exercise without discarding the draft.
+Each skill has a lesson with contrasting examples, a takeaway, and a reference chart where helpful. Lessons appear before practice begins and when adaptive learning changes skill; learners can review the lesson and choose skills from Progress. Adaptive selection prioritises foundational gaps and stays with a skill until independent practice is strong (see [Practice order](#practice-order)). The lesson can be reviewed mid-exercise without discarding the draft.
 
 A strong-practice marker requires four distinct independently confirmed correct practice answers, both comprehension (or person identification) and production, and at least 80% independently confirmed correct of up to the last five practice attempts. Hint-assisted correct answers are valid guided learning but do not count as independent evidence; diagnostic and self-reviewed answers do not count towards practice mastery. The UI explains these measures; there is no pass/fail grade. Legacy files remain compatible; old hint usage was not recorded, so earlier correct practice attempts retain their existing treatment.
 
@@ -29,6 +29,20 @@ Except when identifying the person, a learner can record an unmatched wording as
 
 Extra accepted Shona answers are listed in `shonaAlternates` in `public/curriculum.mjs`. For regular sentences, mu- is accepted wherever English says "you". These need native-speaker review with the rest of the curriculum.
 
+## Practice order
+Gaps are counted in other practice questions, not days, and are worked out from the recorded answers. The constants are at the top of the practice-order section in `public/engine.mjs`. They are pilot values, not validated ones.
+
+| Situation | What happens |
+| --- | --- |
+| A question is missed, or answered with a hint | It returns after about 3 other questions. Each further miss doubles the gap, up to 24. |
+| It is then answered independently | It returns after about 10 questions, then 30, and is then settled. |
+| A new skill is being learned | A question missed in an already strong skill may return after two answers in the new one. After four, one question from a rested strong skill may appear. Neither repeats a lesson. |
+| 20 answers in one turn without becoming strong | Practice moves to another skill and comes back later, starting with the lesson. |
+| The learner chose the skill | Practice stays there until it is strong and has had at least four answers, then returns to adaptive learning. |
+| Every skill is strong | Questions rotate through all skills without lessons. A skill that slips below strong is practised until it recovers. |
+
+Questions due to return are not placed directly after one another, and a self-reviewed answer settles a question. Lessons are shown when a skill begins or is picked up again, and stay available from every exercise.
+
 ## Boundaries
 The initial generated curriculum intentionally uses regular stems for combinatorial forms. Fixed entries cover a handful of irregular/complex forms. Shona has dialect, accent, register, tense/aspect and spelling variation; no simple engine should treat every unmatched answer as incorrect. Curated variants and manual self-review prevent overclaiming. Native-speaker review and test expansion are required.
 
@@ -39,6 +53,6 @@ A useful grammatical reference is the public-domain FSI Shona Basic Course, espe
 - Add local audio assets for listening comprehension, at natural and slower speeds, with transcript revealed only after the response. Record with consenting contributors; capture dialect, register, attribution, redistribution licence, duration and phrase ID. Avoid synthetic voices that do not support Shona accurately. Use local static audio files, no external player or speech recognition uploads.
 - Add interactive social dialogues, longer clauses and practical scenarios: greetings, arranging visits, helping at home, work, shops, transport, family conversations.
 - Add richer contrastive morphology drills for recent vs distant past, noun-class concords, politeness, negation across tenses and verb extensions. Avoid unrestricted concatenation.
-- Formalise spaced retrieval intervals.
+- Check the practice-order gaps with volunteers, and consider day-based review across sessions.
 - Evaluate the written placement and practice metrics with consenting adult volunteers. No telemetry; collect only volunteered, anonymised findings.
 - Consider optional public-domain or explicitly licensed dictionary/audio content after reviewing provenance and redistribution terms.

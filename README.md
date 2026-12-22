@@ -4,12 +4,13 @@
 
 Nyayas was inspired by an adult learner with strong existing vocabulary who needed help with sentence structure, subject prefixes, tense, negation and natural conversation. It meets learners where they are instead of forcing everyone through the same sequence.
 
-## What works in v0.2.0 (pilot)
+## What works in v0.3.0 (pilot)
 
 - Eleven-question written starting-point assessment across nine skill areas, with three provisional placement bands and transparent scoring.
 - Nine lesson-first modules with contrasting colour-coded examples, reference tables, question-specific hints and a review-lesson action.
 - More than 400 controlled, original exercises, including both translation directions and subject-identification drills.
 - Adaptive learning prioritises foundational gaps, teaches before practice, and continues one skill until independent practice is strong; it alternates comprehension and production, isolates subject identification after mistakes, avoids recent items and proposes targeted explanations where supported.
+- Missed questions that return after a few others, spaced review of strong skills, and a return to adaptive learning once a chosen skill is strong.
 - Colour-coded morphological explanations and a regular-verb sentence builder.
 - Personal encouragement, practice statistics, a learning history and explicit self-review when a valid translation is not in the answer bank.
 - Download, import and resume a versioned JSON file, including a partially typed answer or submitted feedback.

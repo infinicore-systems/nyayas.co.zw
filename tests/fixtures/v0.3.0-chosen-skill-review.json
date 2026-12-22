@@ -1,0 +1,127 @@
+{
+  "format": "nyayas-progress",
+  "schemaVersion": 1,
+  "curriculumVersion": "2026.12.1",
+  "learner": {
+    "firstName": "Rudo"
+  },
+  "seed": "release-0.3.0",
+  "startedAt": "2026-12-22T10:07:22.451Z",
+  "phase": "practice",
+  "diagnosticIndex": 11,
+  "attempts": [
+    {
+      "id": "what-do-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "where-went-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "come-tomorrow-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "who-we-shanda",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "know-where-he-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "want-help-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "tell-future-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "my-book-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "want-no-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "wish-we-shanda-p",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "repeat-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T10:07:22.454Z"
+    },
+    {
+      "id": "my-books-r",
+      "mode": "practice",
+      "answer": "banana",
+      "verdict": "missed",
+      "at": "2026-12-22T10:07:22.456Z"
+    },
+    {
+      "id": "my-dogs-r",
+      "mode": "practice",
+      "answer": "My dogs.",
+      "verdict": "correct",
+      "at": "2026-12-22T10:07:22.456Z"
+    },
+    {
+      "id": "my-child-p",
+      "mode": "practice",
+      "answer": "Mwana wangu.",
+      "verdict": "correct",
+      "at": "2026-12-22T10:07:22.456Z"
+    },
+    {
+      "id": "my-children-r",
+      "mode": "practice",
+      "answer": "My children.",
+      "verdict": "correct",
+      "at": "2026-12-22T10:07:22.456Z"
+    }
+  ],
+  "currentId": "my-books-r",
+  "draft": "",
+  "answered": false,
+  "focus": "noun",
+  "lessonPending": false,
+  "hintUsed": false,
+  "focusFrom": 11,
+  "exportedAt": "2026-12-22T10:07:22.456Z"
+}
