@@ -8,30 +8,99 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 export function normalize(value){
   return String(value).normalize('NFKC').toLowerCase()
     .replace(/[’‘]/g,"'").replace(/\bi'?m\b/g,'i am').replace(/\bi'?ll\b/g,'i will')
-    .replace(/\bdon'?t\b/g,'do not').replace(/\bdoesn'?t\b/g,'does not').replace(/\bcan'?t\b/g,'cannot')
+    .replace(/\bdon'?t\b/g,'do not').replace(/\bdoesn'?t\b/g,'does not').replace(/\b(?:can'?t|can not)\b/g,'cannot')
+    .replace(/\bwon't\b/g,'will not').replace(/\b(is|are|did)n't\b/g,'$1 not')
+    .replace(/\b(you|we|they|what|where)'re\b/g,'$1 are')
+    .replace(/\b(he|she|it|what|where|when)'s\b/g,'$1 is')
+    .replace(/\b(you|he|she|it|we|they)'ll\b/g,'$1 will').replace(/\b(i|we) shall\b/g,'$1 will')
+    .replace(/\bi've\b/g,'i have').replace(/\bhe or she\b/g,'he/she').replace(/\bhim or her\b/g,'him/her')
     .replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
 }
-export function evaluate(q,input){
-  const n=normalize(input);
-  if(!n || ['unsure','not sure','no idea','idk'].includes(n) && ![q.answer,...q.alternates].some(a=>normalize(a)===n)) return {verdict:'skipped',note:'No problem. Let’s break this down and try another example.'};
-  if([q.answer,...q.alternates].some(a=>normalize(a)===n))return {verdict:'correct',note:'Exactly right! You recognised the pattern.'};
-  const m=q.meta;
-  if(q.direction==='en-sn' && m && ['wish','own'].includes(m.pattern)){
-    const v=verbs.find(x=>x.id===m.verb), p=people.find(x=>x.id===m.person);
+const accepted=q=>[q.answer,...q.alternates].map(normalize);
+
+// Every regular sentence the course can form, so that a wrong answer which is itself
+// a known sentence can be explained: "You used u- (you). For we, use ti-."
+const kindOf=m=>m.pattern==='subject'?'general':m.pattern==='tense'?m.tense:m.pattern;
+const kindNames={general:'the general present (-no-)',now:'an action happening now (-ri ku-)',future:'the future (-cha-)',wish:'wanting someone else to act (kuti … -e)',own:'wanting to do it yourself (Ndinoda ku-)'};
+const forms={'sn-en':new Map(),'en-sn':new Map()};
+for(const q of questions){
+  if(!q.meta?.pattern||!forms[q.direction])continue;
+  for(const text of accepted(q))forms[q.direction].set(text,[...(forms[q.direction].get(text)||[]),q.meta]);
+}
+function compareForms(q,n){
+  const m=q.meta, found=forms[q.direction].get(n);
+  if(!found)return null;
+  const same=f=>({person:f.person===m.person,kind:kindOf(f)===kindOf(m),verb:f.verb===m.verb});
+  const score=f=>Object.values(same(f)).filter(Boolean).length;
+  // "You" can be u- or mu-: judge the reading closest to the expected answer.
+  const f=found.reduce((a,b)=>score(b)>score(a)?b:a), ok=same(f);
+  if(!score(f))return {verdict:'missed',note:'The person, the time and the verb are all different here. Compare each part below.'};
+  const p=people.find(x=>x.id===m.person), given=people.find(x=>x.id===f.person);
+  const v=verbs.find(x=>x.id===m.verb), used=verbs.find(x=>x.id===f.verb), toShona=q.direction==='en-sn', notes=[];
+  if(!ok.person)notes.push(toShona?`You used ${given.prefix}- (${given.pronoun}). For ${p.pronoun}, use ${p.prefix}-.`:`The person is ${p.prefix}- (${p.pronoun}), not ${given.pronoun}.`);
+  if(!ok.kind)notes.push(`Your answer expresses ${kindNames[kindOf(f)]}. This sentence needs ${kindNames[kindOf(m)]}.`);
+  if(!ok.verb)notes.push(toShona?`You used ${used.inf} (${used.en}). This sentence needs ${v.inf} (${v.en}).`:`The verb is ${v.inf} (${v.en}), not ${used.en}.`);
+  return {verdict:'partial',note:notes.join(' ')};
+}
+function explainPattern(q,n){
+  const m=q.meta, p=people.find(x=>x.id===m.person), v=verbs.find(x=>x.id===m.verb), kind=kindOf(m);
+  if(q.direction==='en-sn'){
     if(m.pattern==='wish' && n.startsWith('ndinoda kuti ')){
-      const response=n.slice('ndinoda kuti '.length), expected=p.prefix+v.root+'e';
+      const response=n.slice('ndinoda kuti '.length);
       if(response===p.prefix+v.root+'a')return {verdict:'partial',note:'You identified the correct person and verb. In this wish construction the final -a changes to -e.'};
       const who=people.find(x=>response===x.prefix+v.root+'e' || response===x.prefix+v.root+'a');
       if(who && who.id!==p.id)return {verdict:'partial',note:'You picked the correct action, but '+who.prefix+'- identifies '+who.pronoun+'; use '+p.prefix+'- for '+p.pronoun+'.'};
-      if(response!==expected && response.startsWith(p.prefix) && verbs.some(x=>response===p.prefix+x.root+'e'))return {verdict:'partial',note:'You have the right person and ending. This sentence needs the verb '+v.inf+' ('+v.en+').'};
+      if(response.startsWith(p.prefix) && verbs.some(x=>response===p.prefix+x.root+'e'))return {verdict:'partial',note:'You have the right person and ending. This sentence needs the verb '+v.inf+' ('+v.en+').'};
       return {verdict:'partial',note:'You recognised Ndinoda kuti. Now check the person, verb root and -e ending.'};
     }
     if(m.pattern==='own' && n.startsWith('ndinoda kuti'))return {verdict:'partial',note:'The same person wants and performs the action here. Use Ndinoda followed by the infinitive.'};
+    const known=compareForms(q,n);
+    if(known)return known;
+    if(['wish','own'].includes(kind))return n.startsWith('ndinoda')?{verdict:'partial',note:'You recognised Ndinoda (I want). Check what follows it.'}:null;
+    const start=kind==='now'?p.present+' ku':p.prefix+(kind==='future'?'cha':'no');
+    if(kind!=='now' && n.startsWith(start+v.root) && !n.includes(' '))return {verdict:'partial',note:'You have the right person, time and verb. Check the ending: this form finishes in -a.'};
+    if(n.startsWith(start))return {verdict:'partial',note:'You have the right person and time. The verb expected here is '+v.inf+' ('+v.en+').'};
+    return null;
   }
-  if(q.direction==='sn-en' && m?.pattern==='wish' && n.startsWith('i want'))return {verdict:'partial',note:'You recognised I want. Check who is meant to perform the action and which verb is used.'};
-  if(q.direction==='sn-en' && m?.pattern==='subject' && people.some(p=>n.startsWith(normalize(p.pronoun)+' ')))return {verdict:'partial',note:'Check both the subject prefix and the verb. You may have recognised one of them.'};
-  if(q.direction==='who')return {verdict:'missed',note:'Look at the first part of the verb. That identifies the person.'};
-  return {verdict:'review',note:'This does not match our accepted answers. Compare the meaning below; valid regional wording or another natural translation may be possible.'};
+  const known=compareForms(q,n);
+  if(known)return known;
+  if(['wish','own'].includes(kind))return n.startsWith('i want')?{verdict:'partial',note:'You recognised I want. Check who is meant to perform the action and which verb is used.'}:null;
+  const names=p.id==='he'?['he/she','he','she']:p.id==='youpl'?['you (plural)','you all','you']:[normalize(p.pronoun)];
+  if(names.some(x=>n.startsWith(x+' ')))return {verdict:'partial',note:'You have the right person. Check the time and the verb: '+v.inf+' means '+v.en+'.'};
+  return null;
+}
+function distance(a,b){
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const next=[i];
+    for(let j=1;j<=b.length;j++)next[j]=Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));
+    row=next;
+  }
+  return row[b.length];
+}
+const minorWords=new Set('a an the i you he she he/she it we they me my him her him/her us them to is am are do does will not and of that'.split(' '));
+// Only an answer with something in common with an accepted one may be an unlisted
+// but valid wording. Shona joins words together, so compare how words begin.
+function related(q,n){
+  const words=text=>text.split(' ').filter(w=>!minorWords.has(w));
+  const expected=accepted(q).flatMap(words);
+  return words(n).some(w=>expected.some(x=>w===x||q.direction==='en-sn'&&w.length>=4&&w.slice(0,4)===x.slice(0,4)));
+}
+export function evaluate(q,input){
+  const n=normalize(input), answers=accepted(q);
+  if(n && n===answers[0])return {verdict:'correct',note:'Exactly right! You recognised the pattern.'};
+  if(n && answers.includes(n)){
+    if(q.direction!=='en-sn')return {verdict:'correct',note:'Exactly right! You recognised the pattern.'};
+    return {verdict:'correct',note:q.meta?.person==='you'?'Correct. You used mu-, the respectful or plural “you”. With one person you know well, use u-.':'Correct. The answer below is another way to say it.'};
+  }
+  const unsure=['unsure','not sure','no idea','idk','i am not sure'].includes(n)||n==='i do not know'&&!answers.some(a=>a.startsWith(n));
+  if(!n||unsure)return {verdict:'skipped',note:'No problem. Let’s break this down and try another example.'};
+  if(q.direction==='who')return {verdict:'missed',note:'Look at the first part of the verb. '+q.explain};
+  const explained=q.meta?.pattern && explainPattern(q,n);
+  if(explained)return explained;
+  if(answers.some(a=>a.length>=4 && distance(a,n)<=Math.min(2,a.length/4)))return {verdict:'partial',note:'Very close. Only a letter or two is different, but that can change the meaning. Compare the spelling below.'};
+  if(related(q,n))return {verdict:'review',note:'We can’t confirm this wording automatically. Compare the meaning below; valid regional wording or another natural translation may be possible.'};
+  return {verdict:'missed',note:'This doesn’t match the meaning. Look at how the parts fit together below.'};
 }
 // Explains a recorded result. The answer may have been given under earlier grading
 // rules, so use today's note only when today's result agrees with the recorded one.
@@ -121,8 +190,13 @@ export function submit(state,input){
   const result=evaluate(q,answer);
   return {...state,draft:answer,answered:true,attempts:[...state.attempts,{id:q.id,mode:state.phase==='diagnostic'?'diagnostic':'practice',answer,verdict:result.verdict,...(state.hintUsed?{assisted:true}:{}),at:new Date().toISOString()}]};
 }
+// The learner may still judge that an unmatched translation is valid. It is recorded
+// separately and never counts as confirmed.
+export function canMarkVariant(attempt){
+  return ['review','partial'].includes(attempt?.verdict)||attempt?.verdict==='missed'&&byId[attempt.id].direction!=='who';
+}
 export function markVariant(state){
-  if(!state.answered || !['review','partial'].includes(state.attempts.at(-1)?.verdict))return state;
+  if(!state.answered || !canMarkVariant(state.attempts.at(-1)))return state;
   const attempts=state.attempts.slice(); attempts[attempts.length-1]={...attempts.at(-1),verdict:'self'};
   return {...state,attempts};
 }
@@ -186,5 +260,6 @@ export function encouragement(state){
   if(a?.verdict==='correct')return 'Zvakanaka, '+name+'! Well done.';
   if(a?.verdict==='self')return 'Thank you, '+name+'. Your self-review is recorded separately.';
   if(a?.verdict==='partial')return 'You are getting there, '+name+'.';
+  if(a?.verdict==='missed')return 'Not quite, '+name+'.';
   return 'Keep going, '+name+'. Every attempt helps us find what to practise.';
 }

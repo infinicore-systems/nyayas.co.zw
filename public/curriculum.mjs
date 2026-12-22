@@ -11,7 +11,7 @@ export const people = [
 ];
 export const verbs = [
   {id:'shanda',root:'shand',inf:'kushanda',en:'work',third:'works',ing:'working',past:'worked'},
-  {id:'taura',root:'taur',inf:'kutaura',en:'speak',third:'speaks',ing:'speaking',past:'spoke',alt:'talk'},
+  {id:'taura',root:'taur',inf:'kutaura',en:'speak',third:'speaks',ing:'speaking',past:'spoke',alt:'talk',altThird:'talks',altIng:'talking'},
   {id:'famba',root:'famb',inf:'kufamba',en:'walk',third:'walks',ing:'walking',past:'walked'},
   {id:'bika',root:'bik',inf:'kubika',en:'cook',third:'cooks',ing:'cooking',past:'cooked'},
   {id:'verenga',root:'vereng',inf:'kuverenga',en:'read',third:'reads',ing:'reading',past:'read'},
@@ -36,31 +36,51 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const personAliases = p => p.id==='he'?['he','she','he/she']:p.id==='youpl'?['you','you all','you (plural)']: [p.pronoun];
 const objAliases = p => p.id==='he'?['him','her','him/her']:p.id==='youpl'?['you','you all','you (plural)']: [p.object];
 const bank=[];
+// Other Shona answers accepted for English → Shona, by phrase ID. Mostly mu-, the
+// respectful or plural "you". Awaiting native-speaker review, like the curriculum.
+export const shonaAlternates = {
+  'thanks':['Tatenda','Maita basa','Mazvita'],
+  'greeting':['Makadini','Wakadii'],
+  'what-do':['Muri kuitei'],
+  'where-went':['Makaendepi nezuro'],
+  'where-you':['Muripi'],
+  'when-go':['Muchaenda rini'],
+  'meaning':['Munorevei'],
+  'heard':['Mati chii'],
+  'know-where-you':['Handizivi kuti muripi'],
+  'understand-want':['Handinzwisisi kuti munodei'],
+  'wish-come-you':['Ndinoda kuti muuye mangwana'],
+  'want-help':['Ndinoda kuti mundibatsire'],
+  'help-please':['Ndibatsireiwo'],
+  'slow':['Taurai zvishoma nezvishoma'],
+};
+// English "you" does not say whether it is familiar or respectful, so mu- is accepted too.
+const respectful=(p,rest,before='')=>p.id==='you'?{shona:[before+'mu'+rest]}:{};
 function add(q){
   bank.push({direction:'sn-en',parts:[],alternates:[],...q});
 }
 function pair(id,skill,sh,en,explain,parts=[],alternates=[],meta={}){
   add({id:id+'-r',skill,prompt:sh,answer:en,alternates,explain,parts,meta});
-  add({id:id+'-p',skill,direction:'en-sn',prompt:en,answer:sh,alternates:[],explain,parts,meta});
+  add({id:id+'-p',skill,direction:'en-sn',prompt:en,answer:sh,alternates:meta.shona||shonaAlternates[id]||[],explain,parts,meta});
 }
 for(const p of people) for(const v of regular){
   const sh=cap(p.prefix+'no'+v.root+'a');
   const en=cap(p.pronoun)+' '+(p.id==='he'?v.third:v.en);
-  const alt=personAliases(p).flatMap(x=>[cap(x)+' '+(p.id==='he'?v.third:v.en),...(v.alt?[cap(x)+' '+(p.id==='he'?'talks':'talk')]:[])]);
-  pair('subject-'+p.id+'-'+v.id,'subject',sh,en,'The subject prefix '+p.prefix+'- means '+p.pronoun+'. -no- marks a general present action.',[[p.prefix,p.pronoun,'subject'],['no','general present','tense'],[v.root+'a',v.en,'verb']],alt,{pattern:'subject',person:p.id,verb:v.id});
+  const alt=personAliases(p).flatMap(x=>[cap(x)+' '+(p.id==='he'?v.third:v.en),...(v.alt?[cap(x)+' '+(p.id==='he'?v.altThird:v.alt)]:[])]);
+  pair('subject-'+p.id+'-'+v.id,'subject',sh,en,'The subject prefix '+p.prefix+'- means '+p.pronoun+'. -no- marks a general present action.',[[p.prefix,p.pronoun,'subject'],['no','general present','tense'],[v.root+'a',v.en,'verb']],alt,{pattern:'subject',person:p.id,verb:v.id,...respectful(p,'no'+v.root+'a')});
 }
 for(const p of people) for(const v of regular){
   for(const t of ['now','future']){
     const sh=t==='now'?cap(p.present+' '+v.inf):cap(p.prefix+'cha'+v.root+'a');
     const en=cap(p.pronoun)+' '+(t==='now'?p.be+' '+v.ing:'will '+v.en);
-    const alt=personAliases(p).flatMap(x=>[cap(x)+' '+(t==='now'?p.be+' '+v.ing:'will '+v.en),...(t==='future'?[cap(x)+' '+p.be+' going to '+v.en]:[])]);
-    pair('tense-'+t+'-'+p.id+'-'+v.id,'tense',sh,en,t==='now'?p.present+' plus '+v.inf+' expresses an action in progress.':'-cha- marks the future.',t==='now'?[[p.present,p.pronoun+' '+p.be,'subject'],[v.inf,v.ing,'verb']]:[[p.prefix,p.pronoun,'subject'],['cha','will','tense'],[v.root+'a',v.en,'verb']],alt,{pattern:'tense',person:p.id,verb:v.id,tense:t});
+    const alt=personAliases(p).flatMap(x=>[cap(x)+' '+(t==='now'?p.be+' '+v.ing:'will '+v.en),...(t==='future'?[cap(x)+' '+p.be+' going to '+v.en]:[]),...(v.alt?(t==='now'?[cap(x)+' '+p.be+' '+v.altIng]:[cap(x)+' will '+v.alt,cap(x)+' '+p.be+' going to '+v.alt]):[])]);
+    pair('tense-'+t+'-'+p.id+'-'+v.id,'tense',sh,en,t==='now'?p.present+' plus '+v.inf+' expresses an action in progress.':'-cha- marks the future.',t==='now'?[[p.present,p.pronoun+' '+p.be,'subject'],[v.inf,v.ing,'verb']]:[[p.prefix,p.pronoun,'subject'],['cha','will','tense'],[v.root+'a',v.en,'verb']],alt,{pattern:'tense',person:p.id,verb:v.id,tense:t,...respectful(p,t==='now'?'ri '+v.inf:'cha'+v.root+'a')});
   }
 }
 for(const p of people.filter(p=>p.id!=='i')) for(const v of regular){
   const sh='Ndinoda kuti '+p.prefix+v.root+'e';
   const en='I want '+p.object+' to '+v.en;
-  pair('wish-'+p.id+'-'+v.id,'subjunctive',sh,en,'Ndinoda means I want. After kuti, '+p.prefix+'- identifies '+p.pronoun+' and -e is the subjunctive ending in this pattern.',[['Ndinoda','I want','subject'],['kuti','introduces clause','tense'],[p.prefix,p.pronoun,'object'],[v.root,v.en,'verb'],['e','subjunctive','ending']],objAliases(p).flatMap(x=>['I want '+x+' to '+v.en,...(v.alt?['I want '+x+' to '+v.alt]:[])]),{pattern:'wish',person:p.id,verb:v.id});
+  pair('wish-'+p.id+'-'+v.id,'subjunctive',sh,en,'Ndinoda means I want. After kuti, '+p.prefix+'- identifies '+p.pronoun+' and -e is the subjunctive ending in this pattern.',[['Ndinoda','I want','subject'],['kuti','introduces clause','tense'],[p.prefix,p.pronoun,'object'],[v.root,v.en,'verb'],['e','subjunctive','ending']],objAliases(p).flatMap(x=>['I want '+x+' to '+v.en,...(v.alt?['I want '+x+' to '+v.alt]:[])]),{pattern:'wish',person:p.id,verb:v.id,...respectful(p,v.root+'e','Ndinoda kuti ')});
 }
 for (const v of regular){
   pair('own-'+v.id,'subjunctive','Ndinoda '+v.inf,'I want to '+v.en,'When the speaker wants to perform the action, use Ndinoda + infinitive.',[['Ndinoda','I want','subject'],[v.inf,'to '+v.en,'verb']],v.alt?['I want to '+v.alt]:[],{pattern:'own',person:'i',verb:v.id});

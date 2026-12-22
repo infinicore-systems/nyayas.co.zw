@@ -76,3 +76,15 @@ footer a:focus-visible,footer button:focus-visible{outline-color:var(--gold)}
 @media(max-width:470px){.placement-bands{grid-template-columns:1fr}.practice-help>.hint-button,.practice-help>.ghost{flex:1}}
 .summary-cta{margin:12px 0 22px}
 .practice-progress-note{margin:7px 0 12px}
+
+/* Feedback and touch targets. */
+.feedback:focus{outline:none}
+.feedback.missed{background:#fbeeea;border-color:#e6bfb6}
+.nav-link{min-height:44px}
+@media(max-width:800px){.nav-link{font-size:13px;padding:8px 10px}}
+@media(max-width:560px){
+  .nav-inner{flex-wrap:wrap;gap:4px 8px;padding-block:8px}
+  .nav-inner nav:empty{display:none}
+  .nav-inner nav{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,auto);justify-content:stretch;gap:4px}
+  .nav-link{font-size:14px;padding:8px 4px}
+}

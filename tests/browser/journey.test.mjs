@@ -113,3 +113,64 @@ for (const viewport of [
     assert.deepEqual(problems, []);
   });
 }
+
+test('keyboard only: Enter checks, focus stays with the learner', async (t) => {
+  const { page, problems } = await openPage(t, { width: 1280, height: 900 });
+  const focused = () => page.evaluate(() => document.activeElement.className || document.activeElement.id);
+  await page.focus('#name');
+  await page.keyboard.type('Test');
+  await page.keyboard.press('Enter');
+  for (const id of diagnosticIds) {
+    const question = byId[id];
+    if (question.options) {
+      await page.focus(`[data-option="${question.answer}"]`);
+      await page.keyboard.press('Enter');
+      await page.focus('#check');
+    } else {
+      assert.match(await focused(), /answer-input/);
+      await page.keyboard.type(question.answer);
+    }
+    await page.keyboard.press('Enter');
+    assert.match(await focused(), /feedback correct/);
+    // The next button is the first thing after the feedback.
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.action), 'next');
+    await page.keyboard.press('Enter');
+  }
+  assert.equal(await page.locator('[data-action=practice]').count(), 1);
+  assert.deepEqual(problems, []);
+});
+
+test('a wrong answer says so, and Shift+Enter still adds a line', async (t) => {
+  const { page } = await openPage(t, { width: 390, height: 844 });
+  await page.fill('#name', 'Test');
+  await page.click('#start-form button[type=submit]');
+  await page.keyboard.type('ban');
+  await page.keyboard.press('Shift+Enter');
+  assert.equal(await page.locator('.feedback').count(), 0);
+  await page.fill('#answer', 'banana');
+  await page.keyboard.press('Enter');
+  assert.match(await page.innerText('.feedback.missed h3'), /Not quite/);
+  await page.click('[data-action=variant]');
+  assert.match(await page.innerText('.feedback.self'), /self-reviewed/);
+  assert.match(await page.evaluate(() => document.activeElement.className), /feedback/);
+});
+
+test('phone menu buttons are easy to tap and saving keeps focus', async (t) => {
+  const { page } = await openPage(t, { width: 360, height: 740 });
+  const dialogs = [];
+  page.on('dialog', (dialog) => dialogs.push(dialog.type()));
+  await page.fill('#name', 'Test');
+  await page.click('#start-form button[type=submit]');
+  for (const button of await page.locator('nav button').all()) {
+    assert.ok((await button.boundingBox()).height >= 44);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.equal(overflow, 0);
+  await save(page);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.action), 'download');
+  await page.click('[data-action=email]');
+  await page.waitForSelector('.status-note');
+  await page.waitForTimeout(300);
+  assert.deepEqual(dialogs, ['confirm'], 'Opening an email draft should not warn about leaving.');
+});
