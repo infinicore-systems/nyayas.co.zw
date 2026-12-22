@@ -16,3 +16,9 @@
   [headers.values]
     Content-Type = "text/javascript; charset=utf-8"
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# The isolated welcome concept should not be indexed.
+[[headers]]
+  for = "/welcome/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

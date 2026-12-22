@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#071a13">
+  <title>Nyayas — Mauya! · Welcome concept</title>
+  <link rel="icon" href="/assets/nyayas/nyayas-favicon-transparent.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./welcome.css">
+  <script type="module" src="./welcome.mjs"></script>
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="/" aria-label="Nyayas home"><img src="/assets/nyayas/nyayas-wordmark-reverse.svg" alt="Nyayas"></a>
+  <div class="country"><span class="flag" aria-hidden="true"></span>Proudly Zimbabwean</div>
+</header>
+<main class="arrival" id="arrival">
+  <div class="symbol-stage" aria-hidden="true"><div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div><div class="symbol-halo"></div><div class="symbol-spin"><img src="/assets/nyayas/nyayas-favicon-transparent.svg" alt="" width="512" height="512"></div></div>
+  <h1 lang="sn">Mauya!</h1>
+  <p class="welcome">Welcome to Nyayas.</p><p class="sub">Learn Shona. Connect with Zimbabwe.</p>
+  <section class="gate" aria-label="Welcome preview">
+    <div class="verification">
+      <label class="demo-check"><input id="ready" type="checkbox"><span>I'm ready<small>Preview interaction only — not human verification.</small></span></label>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite">When you're ready, continue to learning.</p>
+    <button id="proceed" class="proceed" type="button" disabled><span id="proceed-label">Proceed</span><span lang="sn">· Handei</span><span class="arrow" aria-hidden="true">→</span><i aria-hidden="true"></i></button>
+    <a class="silent-link" id="skip" href="/">Skip welcome and learn</a>
+    <p class="preview-note">Welcome concept · the learning app is unchanged.</p>
+  </section>
+  <section class="soundtrack" id="soundtrack" aria-label="Optional entrance soundtrack" hidden>
+    <button type="button" id="sound" aria-label="Play soundtrack"><span id="sound-icon" aria-hidden="true">▶</span></button>
+    <div class="track"><strong id="track-title"></strong><small><span id="track-artist"></span> · <span id="sound-status" role="status">Play music</span></small></div>
+    <label class="volume"><span class="sr-only">Soundtrack volume</span><input id="volume" type="range" min="0" max="100" value="65" aria-label="Soundtrack volume"></label>
+    <audio id="music" preload="none" playsinline></audio>
+  </section>
+  <section class="artist" id="artist" aria-label="Artist credit" hidden>
+    <img id="artist-logo" alt="" hidden>
+    <div id="artist-credit"></div>
+    <div id="artist-links" class="artist-links"></div>
+  </section>
+  <noscript><p><a href="/">Continue directly to the learning app</a>.</p></noscript>
+</main>
+<footer class="footer">
+  <button class="motion" id="motion" type="button" aria-pressed="false">Pause animation</button>
+  <div class="sponsor"><span>Powered by</span><a href="https://infinicore.co.zw/" target="_blank" rel="noopener noreferrer"><img src="/assets/infinicore/infinicore-nyayas-horizontal-dark-400w.webp" alt="Infinicore Systems" width="152" height="50"></a></div>
+</footer>
+</body>
+</html>

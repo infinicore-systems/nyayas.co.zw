@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGate,fadeLevel,FADE_MS,shouldFade,soundtrackConfig,privateMediaPath} from '../public/welcome/welcome-core.mjs';
+import config from '../public/welcome/runtime-config.mjs';
+const local={hostname:'localhost',origin:'http://localhost:8080'};
+const publicSite={hostname:'nyayas.co.zw',origin:'https://nyayas.co.zw'};
+const enabled={enabled:true,source:'/welcome/private/recording.mp3',logo:'/welcome/private/logo.webp',artist:'Example Band',title:'Example Track'};
+test('verification preview needs a distinct proceed action; can uncheck',()=>{const g=createGate();assert.equal(g.proceed(),false);assert.equal(g.ready(true),'ready');assert.equal(g.ready(false),'waiting');assert.equal(g.proceed(),false);g.ready(true);assert.equal(g.proceed(),true);assert.equal(g.proceed(),false);assert.equal(g.ready(false),'departing');});
+test('skip works without verification and prevents duplicate navigation',()=>{const g=createGate();assert.equal(g.skip(),true);assert.equal(g.skip(),false);assert.equal(g.proceed(),false);});
+test('linear five-second fade with bounded volume',()=>{assert.equal(FADE_MS,5000);assert.equal(fadeLevel(.8,0),.8);assert.equal(fadeLevel(.8,2500),.4);assert.equal(fadeLevel(.8,5000),0);assert.equal(fadeLevel(.8,9000),0);assert.equal(fadeLevel(5,-1),1);assert.equal(fadeLevel(-1,0),0);});
+test('silent, failed, paused or muted audio should never delay learning',()=>{for(const args of [{playing:false,level:1},{playing:true,level:0},{playing:true,level:1,error:true}])assert.equal(shouldFade(args),false);assert.equal(shouldFade({playing:true,level:0.65}),true);});
+test('default off and public hosts fail closed even with enabled config',()=>{assert.equal(soundtrackConfig(config,local),null);assert.equal(soundtrackConfig(enabled,publicSite),null);assert.equal(soundtrackConfig(enabled,{hostname:'preview.netlify.app',origin:'https://preview.netlify.app'}),null);});
+test('private preview requires explicit enable, same-origin restricted asset paths and identity',()=>{const out=soundtrackConfig(enabled,local);assert.equal(out.artist,'Example Band');assert.equal(out.loop,false);assert.equal(out.autoplay,false);assert.equal(out.source,'http://localhost:8080/welcome/private/recording.mp3');assert.equal(soundtrackConfig({...enabled,artist:''},local),null);for(const source of ['https://evil.example/x.mp3','/assets/music.mp3','/welcome/private/../x.mp3','/welcome/private/recording.mp3?x=1'])assert.equal(privateMediaPath(source,local.origin),null);});
+test('only https external links are accepted; no script URLs',()=>{const out=soundtrackConfig({...enabled,links:[{label:'Good',url:'https://example.org/'},{label:'Bad',url:'javascript:alert(1)'},{label:'Bad',url:'http://example.org/'}]},local);assert.deepEqual(out.links,[{label:'Good',url:'https://example.org/'}]);});
