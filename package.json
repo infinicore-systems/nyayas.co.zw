@@ -1,0 +1,9 @@
+{
+  "name":"nyayas-co-zw",
+  "version":"0.1.0",
+  "private":true,
+  "type":"module",
+  "description":"Privacy-first adaptive Shona learning",
+  "scripts":{"test":"node --test tests/*.test.mjs","start":"python3 -m http.server 8080 --directory public"},
+  "engines":{"node":">=20"}
+}
