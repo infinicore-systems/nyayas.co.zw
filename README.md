@@ -10,6 +10,7 @@ Nyayas was inspired by an adult learner with strong existing vocabulary who need
 - Nine lesson-first modules with contrasting colour-coded examples, reference tables, question-specific hints and a review-lesson action.
 - More than 400 controlled, original exercises, including both translation directions and subject-identification drills.
 - Adaptive learning prioritises foundational gaps, teaches before practice, and continues one skill until independent practice is strong; it alternates comprehension and production, isolates subject identification after mistakes, avoids recent items and proposes targeted explanations where supported.
+- Missed questions that return after a few others, spaced review of strong skills, and a return to adaptive learning once a chosen skill is strong.
 - Colour-coded morphological explanations and a regular-verb sentence builder.
 - Personal encouragement, practice statistics, a learning history and explicit self-review when a valid translation is not in the answer bank.
 - Download, import and resume a versioned JSON file, including a partially typed answer or submitted feedback.
@@ -17,7 +18,6 @@ Nyayas was inspired by an adult learner with strong existing vocabulary who need
 - Small, responsive, dependency-free static site. No server-side application, database, authentication, advertising, telemetry, tracking pixels, cookies, localStorage, IndexedDB, or service worker.
 
 **Pilot limitations:** No automatic outbound email or WhatsApp sending; those would require access to third-party messaging systems, authentication, abuse mitigation and a revised privacy model. Browser file sharing depends on device support. The draft shortcuts cannot attach files automatically. There is no audio corpus or speech grading yet. Automated text grading is intentionally conservative, not an LLM, and may miss valid variants. "Strong practice" is an internal learning signal, not certified proficiency. This initial written curriculum needs native-speaker and educator review before a broad public launch. It is not a comprehensive Shona course or a substitute for conversation with native speakers.
-- Missed questions that return after a few others, spaced review of strong skills, and a return to adaptive learning once a chosen skill is strong.
 
 ## Run locally
 
