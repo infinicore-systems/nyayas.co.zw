@@ -3,7 +3,7 @@
 ## Data flow
 
 - First name and optional contact details are held in page memory. Contact details are never saved or exported.
-- The browser receives public static assets. No learning data is posted to an API, form, server function or repository. No service worker is used, and nothing is written to browser storage unless the learner turns on “Remember me on this device” (below).
+- The browser receives public static assets. No learning data is posted to an API, form, server function or repository. No service worker is used, and nothing is written to browser storage unless the learner turns on “Remember me on this device” (below). The separate page for Shona reviewers keeps its answers on the reviewer's device; see [REVIEW.md](REVIEW.md).
 - Hosting infrastructure can retain normal access metadata such as IP address and user agent. Do not advertise an absolute guarantee that infrastructure has no request logs.
 - Email and phone are excluded from exported history. Native sharing hands an actual JSON file to a user-selected app, if supported. Email and WhatsApp draft shortcuts disclose the user-selected recipient to that app and require manual attachment. User confirms sending; app/provider may retain the message.
 - End session clears application state after confirmation, but keeps a copy the learner chose to save on the device. Otherwise reload/close loses page memory, and the browser may warn of unsaved progress. No recovery service exists.
