@@ -8,7 +8,7 @@
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=(), web-share=(self)"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     X-Robots-Tag = "index, follow"
 
 [[headers]]
