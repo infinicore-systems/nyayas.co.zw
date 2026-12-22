@@ -1,16 +1,38 @@
-# Release 0.1.0 checklist
+# Launch checklist
+
+Last checked 22 December 2026, version 0.4.0. The site is live at https://nyayas.co.zw as a pilot. Merging to `main` publishes it.
+
+**Done**
 
 - [x] Original static application and curriculum
-- [x] Automated engine tests
-- [x] Netlify static publish configuration and security headers
-- [ ] Native-speaker/educator validation of pilot curriculum
-- [ ] Browser acceptance: desktop, Android and iOS; keyboard navigation; download and re-import; sharing support; accessibility; actual HTTPS security headers
-- [ ] New Netlify account/team selected and project linked to public GitHub repository
-- [ ] Deploy preview and owner approval
-- [ ] Confirm current DNS and existing Netlify assignment; preserve email records; prepare rollback
-- [ ] Assign custom domain to new site and confirm TLS
+- [x] Unit and browser tests on every pull request, and unit tests before each deploy
+- [x] Netlify project linked to the public GitHub repository, with the owner approving each merge
+- [x] Custom domain with HTTPS and security headers
+- [x] The 42 main phrases marked correct by a native speaker (reported by the project owner)
+- [x] Saved files from every earlier version still open
+- [x] Link preview, sitemap and robots file
 
-Do not move the production domain during prototype/preview work. Netlify's generated preview URL is the test destination until acceptance.
+**Before a wider launch**
+
+- [ ] Shona review of the other accepted answers, regular sentences and grammar notes, with the reviewer recorded
+- [ ] The [phone test](#phone-test) on a real Android phone and a real iPhone
+- [ ] A screen reader check, and desktop checks in Safari and Firefox
+- [ ] `https://www.nyayas.co.zw` opens the site or redirects to it
+- [ ] A test link in WhatsApp shows the preview image
+- [ ] Owner sign-off
+
+## Phone test
+
+About ten minutes per phone. Use Chrome on Android and Safari on iPhone. Write down the phone model and anything that looks wrong.
+
+1. Open https://nyayas.co.zw from a link sent in WhatsApp. The link should show a picture and a title.
+2. Enter a first name, turn on **Remember me on this device** and start.
+3. Type an answer and press Enter or Done on the keyboard. The feedback should appear without scrolling to find it.
+4. Skip the rest of the assessment and start the lesson. No text should be cut off, and nothing should scroll sideways.
+5. Half type an answer, close the browser completely, reopen the site and choose **Continue learning**. The half-typed answer should be there.
+6. Open **Save & exit**, download the file, then try **Share JSON attachment**.
+7. Choose **Delete from this device**, then **End session**. The start page should no longer greet you by name.
+8. Choose **Continue from a progress file** and open the file you downloaded.
 
 ## Manual acceptance scenarios
 
