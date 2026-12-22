@@ -4,7 +4,7 @@
 
 Nyayas was inspired by an adult learner with strong existing vocabulary who needed help with sentence structure, subject prefixes, tense, negation and natural conversation. It meets learners where they are instead of forcing everyone through the same sequence.
 
-## What works in v0.2.0 (pilot)
+## What works in v0.3.0 (pilot)
 
 - Eleven-question written starting-point assessment across nine skill areas, with three provisional placement bands and transparent scoring.
 - Nine lesson-first modules with contrasting colour-coded examples, reference tables, question-specific hints and a review-lesson action.
@@ -17,6 +17,7 @@ Nyayas was inspired by an adult learner with strong existing vocabulary who need
 - Small, responsive, dependency-free static site. No server-side application, database, authentication, advertising, telemetry, tracking pixels, cookies, localStorage, IndexedDB, or service worker.
 
 **Pilot limitations:** No automatic outbound email or WhatsApp sending; those would require access to third-party messaging systems, authentication, abuse mitigation and a revised privacy model. Browser file sharing depends on device support. The draft shortcuts cannot attach files automatically. There is no audio corpus or speech grading yet. Automated text grading is intentionally conservative, not an LLM, and may miss valid variants. "Strong practice" is an internal learning signal, not certified proficiency. This initial written curriculum needs native-speaker and educator review before a broad public launch. It is not a comprehensive Shona course or a substitute for conversation with native speakers.
+- Missed questions that return after a few others, spaced review of strong skills, and a return to adaptive learning once a chosen skill is strong.
 
 ## Run locally
 
