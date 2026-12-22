@@ -10,7 +10,7 @@ const read=name=>readFileSync(new URL(name,fixtures),'utf8');
 const released=readdirSync(fixtures).filter(name=>name.startsWith('v'));
 
 test('files saved by every released version still open with nothing lost',()=>{
-  assert.ok(released.length>=5);
+  assert.ok(released.length>=6);
   for(const name of released){
     const file=JSON.parse(read(name)), state=importProgress(read(name));
     assert.deepEqual(state.attempts,file.attempts,name);

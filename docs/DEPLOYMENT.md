@@ -21,8 +21,9 @@ Do not move the production domain during prototype/preview work. Netlify's gener
 5. Exercise a wrong subject, verb choice, and final vowel in an English-to-Shona wish prompt; verify targeted correction. Confirm valid unmatched alternate can be recorded separately.
 6. Use subject/time/action sentence builder; return to the same exercise.
 7. Download an attachment and optionally share from Android/iOS over HTTPS. Confirm unsupported file sharing displays the manual fallback.
-8. Inspect browser network/storage: only same-origin static assets during learning, no persistence. Explicit external draft shortcuts are exceptions.
-9. Check at widths 360, 390 and 1440 px; keyboard-only navigation; high zoom; no clipped words on morphology tiles.
+8. Inspect browser network/storage: only same-origin static assets during learning, and nothing in storage while “Remember me on this device” is off. Explicit external draft shortcuts are exceptions.
+9. Turn on “Remember me on this device”, half type an answer, close the browser and reopen it; continue; then delete the copy and confirm that storage is empty. Repeat in a private window.
+10. Check at widths 360, 390 and 1440 px; keyboard-only navigation; high zoom; no clipped words on morphology tiles.
 
 ## Troubleshooting
 
