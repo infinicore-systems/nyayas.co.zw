@@ -105,6 +105,10 @@ export function exerciseHint(q){
   if(q.meta?.pattern==='tense')return (q.meta.tense==='now'?'Use the “happening now” pattern: the person form of -ri followed by a ku- verb.':'Look for or use -cha- for future.')+' Action: '+(q.direction==='sn-en'?q.parts.at(-1)[1]:q.parts.at(-1)[0])+'.';
   if(q.meta?.pattern==='wish')return 'Start with Ndinoda kuti. Identify who should do the action; regular verbs take the wish ending -e.';
   if(q.meta?.pattern==='own')return 'The same person wants and performs the action. Use Ndinoda followed by a ku- verb.';
-  const part=q.parts.length>1?q.parts.find(p=>p[2]==='tense'||p[2]==='object')||q.parts.at(-1):null;
-  return part ? 'Focus on “'+part[0]+'” — '+part[1]+'. Then apply the pattern from the lesson.' : lessons[q.skill].takeaway;
+  if(q.parts.length===1){
+    if(q.direction==='en-sn')return 'It is one word, starting with “'+q.answer.slice(0,4)+'…”.';
+    return q.parts[0][2]==='neg'?'Look at the beginning: ha- signals a negative, and ndi- marks the person.':q.explain;
+  }
+  const part=q.parts.find(p=>p[2]==='tense'||p[2]==='object')||q.parts.at(-1);
+  return 'Focus on “'+part[0]+'” — '+part[1]+'. Then apply the pattern from the lesson.';
 }

@@ -12,12 +12,19 @@ export function focusCurrentView(main) {
 
 // Preserve native input/composition/paste. Explicit focus on tap is a
 // fallback when a browser leaves focus on the containing page instead.
-export function bindAnswerInput(field, onDraft) {
+// Enter checks the answer; Shift+Enter still adds a line. Enter that confirms a
+// suggestion from a phone or language keyboard is left alone.
+export function bindAnswerInput(field, onDraft, onSubmit) {
   if (!field || field.disabled || field.readOnly) return;
   field.addEventListener('click', () => {
     if (field.ownerDocument.activeElement !== field) field.focus();
   });
   field.addEventListener('input', () => onDraft(field.value));
+  if (onSubmit) field.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) onSubmit();
+  });
 }
 
 // Explicit accessible control avoids browser-specific details/summary interaction

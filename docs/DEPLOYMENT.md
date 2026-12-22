@@ -23,3 +23,7 @@ Do not move the production domain during prototype/preview work. Netlify's gener
 7. Download an attachment and optionally share from Android/iOS over HTTPS. Confirm unsupported file sharing displays the manual fallback.
 8. Inspect browser network/storage: only same-origin static assets during learning, no persistence. Explicit external draft shortcuts are exceptions.
 9. Check at widths 360, 390 and 1440 px; keyboard-only navigation; high zoom; no clipped words on morphology tiles.
+
+## Troubleshooting
+
+**The first preview of a new pull request fails within seconds with `git ref pull/N/head does not exist`.** Netlify started before GitHub had finished creating the pull request. The code is not at fault. Retry the deploy in Netlify, or push the next commit.

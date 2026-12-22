@@ -17,6 +17,18 @@ A strong-practice marker requires four distinct independently confirmed correct 
 7. Mix fresh vocabulary into a known pattern, then return to the weak skill.
 8. Offer a sentence builder, progress review and continuation export.
 
+## How written answers are graded
+| Result | When |
+| --- | --- |
+| Correct | Matches an accepted answer, after ignoring case, punctuation and common English contractions. |
+| Partial | Part of the pattern is right, or the spelling is within a letter or two. The note names the person, time, verb or ending to change. |
+| Review | Shares a meaningful word with an accepted answer, so it may be another valid wording. |
+| Try again | Nothing recognisable matches. |
+
+Except when identifying the person, a learner can record an unmatched wording as valid. That is stored as a self-review and never counts as confirmed.
+
+Extra accepted Shona answers are listed in `shonaAlternates` in `public/curriculum.mjs`. For regular sentences, mu- is accepted wherever English says "you". These need native-speaker review with the rest of the curriculum.
+
 ## Boundaries
 The initial generated curriculum intentionally uses regular stems for combinatorial forms. Fixed entries cover a handful of irregular/complex forms. Shona has dialect, accent, register, tense/aspect and spelling variation; no simple engine should treat every unmatched answer as incorrect. Curated variants and manual self-review prevent overclaiming. Native-speaker review and test expansion are required.
 

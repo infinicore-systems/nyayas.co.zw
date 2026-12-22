@@ -19,6 +19,7 @@ import {
   importProgress,
   feedbackNote,
   markVariant,
+  canMarkVariant,
   encouragement,
   MAX_BYTES,
   placement,
@@ -38,6 +39,7 @@ let state = null,
   selection = '',
   notice = '',
   timer,
+  openingEmail = false,
   historyLimit = 20,
   builderValues = { person: 'i', verb: 'shanda', tense: 'general' };
 const esc = (x) =>
@@ -62,11 +64,17 @@ function showToast(text) {
   timer = setTimeout(() => toast.classList.remove('show'), 4500);
 }
 function breakdown(parts, sh, en) {
-  return `<div class="parts"><div class="parts-grid">${parts.map(([part, meaning, role]) => `<div class="part"><b class="${cls(role)}">${E(part)}</b><small>${E(meaning)}</small></div>`).join('')}</div><hr><div class="assembled" lang="sn">${E(sh)}</div><p class="translation">${E(en)}</p></div>`;
+  return `<div class="parts"><div class="parts-grid">${parts.map(([part, meaning, role]) => `<div class="part"><b class="${cls(role)}" lang="sn">${E(part)}</b><small>${E(meaning)}</small></div>`).join('')}</div><hr><div class="assembled" lang="sn">${E(sh)}</div><p class="translation">${E(en)}</p></div>`;
 }
 function header(title, subtitle, tag = '') {
   return `<div class="lesson-head"><div><h1>${E(title)}</h1><p class="muted">${E(subtitle)}</p></div>${tag ? `<span class="pill">${E(tag)}</span>` : ''}</div>`;
 }
+const pageTitles = {
+  learn: 'Learn',
+  builder: 'Sentence builder',
+  progress: 'Your progress',
+  save: 'Save & exit',
+};
 function render() {
   nav.innerHTML = state
     ? ['learn', 'builder', 'progress', 'save']
@@ -82,6 +90,19 @@ function render() {
   else if (view === 'progress') progress();
   else if (view === 'save') save();
   main.dataset.view = view;
+  document.title = pageTitles[view] ? pageTitles[view] + ' · Nyayas' : 'Nyayas — Learn Shona';
+}
+// Rendering replaces the buttons, so put focus back where the learner was.
+function renderInPlace(action) {
+  render();
+  (main.querySelector(`[data-action="${action}"]`) ?? main).focus({ preventScroll: true });
+}
+function showFeedback() {
+  const feedback = main.querySelector('.feedback');
+  if (!feedback) return;
+  feedback.focus({ preventScroll: true });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  feedback.scrollIntoView({ block: 'nearest', behavior: calm ? 'instant' : 'smooth' });
 }
 function focusRenderedView() {
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -175,7 +196,7 @@ function lessonView(s) {
   main.innerHTML = `${header(s.name, 'Let’s learn the pattern first, ' + state.learner.firstName + '.', 'Lesson')}
   <div class="lesson-grid"><div><section class="card teaching-card"><div class="learning-goal"><strong>By the end of this lesson</strong><p>${E(l.goal)}</p></div><h2>Understand the pattern</h2><p>${E(l.intro)}</p>
   <h3>Compare these examples</h3>${l.examples.map((x) => breakdown(x.parts, x.sh, x.en)).join('')}
-  ${l.table ? `<h3>${E(l.table.heading)}</h3><table class="lesson-table"><thead><tr>${l.table.columns.map((x) => `<th scope="col">${E(x)}</th>`).join('')}</tr></thead><tbody>${l.table.rows.map((r) => `<tr>${r.map((x) => `<td>${E(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+  ${l.table ? `<h3>${E(l.table.heading)}</h3><table class="lesson-table"><thead><tr>${l.table.columns.map((x) => `<th scope="col">${E(x)}</th>`).join('')}</tr></thead><tbody>${l.table.rows.map((r) => `<tr>${r.map((x, i) => `<td${i === 0 ? ' lang="sn"' : ''}>${E(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
   <div class="lesson-tip"><strong>Remember this</strong><p>${E(l.takeaway)}</p></div>
   <p class="muted small">Say the examples aloud, spot the part that changes, then try a similar sentence. You can come back to this lesson at any time.</p>
   <div class="button-row">${btn('I’m ready — let’s practise →', 'start-exercise')}${btn('Explore sentence builder', 'builder', 'secondary')}</div></section></div>${sidebar(s.id)}</div>`;
@@ -204,9 +225,9 @@ function learn() {
   main.innerHTML = `${header(title, diag ? 'No pressure, ' + state.learner.firstName + '. This is not a test you can fail. Skip anything unfamiliar.' : 'Try applying the pattern, ' + state.learner.firstName + '.', diag ? 'Starting-point assessment' : 'Practice')}
   <div class="lesson-grid"><div><div class="progress-label"><span>${diag ? 'Question ' + (state.diagnosticIndex + 1) + ' of ' + diagnosticIds.length : 'Different independent answers in this skill'}</span><span>${diag ? percent + '%' : Math.min(skillStats.distinct, 4) + ' / 4'}</span></div><div class="progress-strip"><div class="progress-fill" style="width:${percent}%"></div></div>
   ${!diag ? ' <p class="small muted practice-progress-note">A strong skill also needs both translation directions and consistent recent answers.</p>' : ''}<section class="card exercise-card" aria-label="Current exercise"><div class="exercise-type"><span class="circle">${diag ? '?' : '↔'}</span>${E(labelDirection(q))}</div><p class="prompt" lang="${q.direction === 'en-sn' ? 'en' : 'sn'}">${E(q.prompt)}</p><form id="answer-form">
-  ${q.options ? `<p class="prompt-note">Choose one answer below.</p><div class="options" role="group" aria-label="Choose who is performing the action">${q.options.map((x) => `<button type="button" class="option ${state.draft === x ? 'selected' : ''}" aria-pressed="${state.draft === x}" data-option="${E(x)}" ${state.answered ? 'disabled' : ''}>${E(x)}</button>`).join('')}</div>` : `<label for="answer" class="prompt-note">${state.answered ? 'Your checked answer' : 'Your translation'}</label><textarea rows="2" id="answer" class="answer-input" maxlength="500" inputmode="text" lang="${q.direction === 'en-sn' ? 'sn' : 'en'}" ${q.direction === 'en-sn' ? 'spellcheck="false" autocorrect="off"' : ''} placeholder="${state.answered ? 'Skipped' : 'Tap here and type your translation…'}" ${state.answered ? 'readonly' : ''}>${E(state.draft)}</textarea>`}
+  ${q.options ? `<p class="prompt-note">Choose one answer below.</p><div class="options" role="group" aria-label="Choose who is performing the action">${q.options.map((x) => `<button type="button" class="option ${state.draft === x ? 'selected' : ''}" aria-pressed="${state.draft === x}" data-option="${E(x)}" ${state.answered ? 'disabled' : ''}>${E(x)}</button>`).join('')}</div>` : `<label for="answer" class="prompt-note">${state.answered ? 'Your checked answer' : 'Your translation'}</label><textarea rows="2" id="answer" class="answer-input" maxlength="500" inputmode="text" enterkeyhint="done" lang="${q.direction === 'en-sn' ? 'sn' : 'en'}" ${q.direction === 'en-sn' ? 'spellcheck="false" autocorrect="off"' : ''} placeholder="${state.answered ? 'Skipped' : 'Tap here and type your translation…'}" ${state.answered ? 'readonly' : ''}>${E(state.draft)}</textarea>`}
   ${!state.answered ? `<div class="exercise-actions">${btn('I’m not sure', 'skip', 'ghost')}<button class="primary" type="button" id="check">Check my answer →</button></div>` : ''}</form>
-  ${state.answered ? `<section class="feedback ${E(last.verdict)}" aria-live="polite"><h3>${E(encouragement(state))}</h3><p>${E(feedbackNote(q, last))}</p><div class="answer-label">Expected answer</div><div class="correct-answer" lang="${q.direction === 'en-sn' ? 'sn' : 'en'}">${E(q.answer)}</div>${breakdown(q.parts, q.direction === 'en-sn' ? q.answer : q.prompt, q.direction === 'en-sn' ? q.prompt : q.direction === 'who' ? q.answer + ' (subject)' : q.answer)}<p>${E(q.explain)}</p>${last.assisted ? '<p class="small muted">Guided practice · You used a hint. Try the next example independently when ready.</p>' : ''}${!diag ? lessonExample(s) : ''}<div class="button-row">${['review', 'partial'].includes(last.verdict) ? btn('My wording is also valid', 'variant', 'secondary') : ''}${btn(diag && state.diagnosticIndex === diagnosticIds.length - 1 ? 'See my learning plan →' : 'Next question →', 'next')}</div></section>` : !diag ? `<div class="practice-help"><button type="button" class="secondary hint-button" id="hint-toggle" aria-expanded="${state.hintUsed}" aria-controls="hint-panel">${state.hintUsed ? 'Hide hint' : 'Need a hint?'}</button>${btn('Review the lesson', 'review-lesson', 'ghost')}<div id="hint-panel" class="lesson-tip" ${state.hintUsed ? '' : 'hidden'}><strong>Try this clue</strong><p>${E(exerciseHint(q))}</p><small>Using a hint is encouraged while learning. This answer will be marked as guided practice.</small></div></div>` : ''}
+  ${state.answered ? `<section class="feedback ${E(last.verdict)}" tabindex="-1" aria-labelledby="feedback-title" aria-describedby="feedback-note"><h3 id="feedback-title">${E(encouragement(state))}</h3><p id="feedback-note">${E(feedbackNote(q, last))}</p><div class="answer-label">Expected answer</div><div class="correct-answer" lang="${q.direction === 'en-sn' ? 'sn' : 'en'}">${E(q.answer)}</div>${breakdown(q.parts, q.direction === 'en-sn' ? q.answer : q.prompt, q.direction === 'en-sn' ? q.prompt : q.direction === 'who' ? q.answer + ' (subject)' : q.answer)}<p>${E(q.explain)}</p>${last.assisted ? '<p class="small muted">Guided practice · You used a hint. Try the next example independently when ready.</p>' : ''}${!diag ? lessonExample(s) : ''}<div class="button-row">${canMarkVariant(last) ? btn('My wording is also valid', 'variant', 'secondary') : ''}${btn(diag && state.diagnosticIndex === diagnosticIds.length - 1 ? 'See my learning plan →' : 'Next question →', 'next')}</div></section>` : !diag ? `<div class="practice-help"><button type="button" class="secondary hint-button" id="hint-toggle" aria-expanded="${state.hintUsed}" aria-controls="hint-panel">${state.hintUsed ? 'Hide hint' : 'Need a hint?'}</button>${btn('Review the lesson', 'review-lesson', 'ghost')}<div id="hint-panel" class="lesson-tip" ${state.hintUsed ? '' : 'hidden'}><strong>Try this clue</strong><p>${E(exerciseHint(q))}</p><small>Using a hint is encouraged while learning. This answer will be marked as guided practice.</small></div></div>` : ''}
   </section></div>${sidebar(q.skill)}</div>`;
   const form = document.querySelector('#answer-form');
   // This is a purely local action. Do not rely on a browser form submission;
@@ -226,9 +247,13 @@ function learn() {
     checkAnswer();
   });
   form.querySelector('#check')?.addEventListener('click', checkAnswer);
-  bindAnswerInput(form.querySelector('#answer'), (value) => {
-    state.draft = value;
-  });
+  bindAnswerInput(
+    form.querySelector('#answer'),
+    (value) => {
+      state.draft = value;
+    },
+    checkAnswer,
+  );
   bindHint(document.querySelector('#hint-toggle'), document.querySelector('#hint-panel'), () => {
     state = revealHint(state);
   });
@@ -248,7 +273,7 @@ function answer(input) {
   try {
     state = submit(state, input);
     render();
-    document.querySelector('.feedback')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    showFeedback();
   } catch (err) {
     showToast(err.message);
   }
@@ -323,7 +348,7 @@ function progress() {
       .reverse()
       .map((a) => {
         const q = byId[a.id];
-        return `<div class="history-item"><div><p><strong>${E(q.prompt)}</strong></p><p class="muted">Your answer: ${E(a.answer || 'Skipped')}</p><p class="muted">Expected: ${E(q.answer)}</p></div><span class="pill">${E(a.verdict === 'correct' ? (a.assisted ? 'Correct with hint' : 'Correct') : a.verdict === 'self' ? 'Self-reviewed' : a.verdict === 'review' ? 'Review' : a.verdict === 'partial' ? 'Partial' : a.verdict === 'missed' ? 'Try again' : 'Skipped')}</span></div>`;
+        return `<div class="history-item"><div><p><strong lang="${q.direction === 'en-sn' ? 'en' : 'sn'}">${E(q.prompt)}</strong></p><p class="muted">Your answer: ${E(a.answer || 'Skipped')}</p><p class="muted">Expected: <span lang="${q.direction === 'en-sn' ? 'sn' : 'en'}">${E(q.answer)}</span></p></div><span class="pill">${E(a.verdict === 'correct' ? (a.assisted ? 'Correct with hint' : 'Correct') : a.verdict === 'self' ? 'Self-reviewed' : a.verdict === 'review' ? 'Review' : a.verdict === 'partial' ? 'Partial' : a.verdict === 'missed' ? 'Try again' : 'Skipped')}</span></div>`;
       })
       .join('') || '<p class="muted">Your attempts will appear here.</p>'
   }</div>${state.attempts.length > historyLimit ? btn('Show more', 'more-history', 'secondary') : ''}</section>`;
@@ -345,7 +370,7 @@ function download() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   notice = 'Download requested. Check your Downloads folder before ending the session.';
-  render();
+  renderInPlace('download');
   showToast(notice);
 }
 async function share() {
@@ -353,7 +378,7 @@ async function share() {
   if (!navigator.share || !navigator.canShare?.({ files: [f] })) {
     notice =
       'Your browser does not support sharing JSON attachments. Download your file and attach it in your email or WhatsApp app.';
-    render();
+    renderInPlace('share');
     return;
   }
   try {
@@ -364,11 +389,11 @@ async function share() {
     });
     notice =
       'File passed to your sharing app. Check that you have saved or sent it before ending your session.';
-    render();
+    renderInPlace('share');
   } catch (err) {
     if (err.name !== 'AbortError') {
       notice = 'Sharing was unavailable. Download the file instead.';
-      render();
+      renderInPlace('share');
     }
   }
 }
@@ -449,6 +474,7 @@ document.addEventListener('click', (e) => {
     case 'variant':
       state = markVariant(state);
       render();
+      showFeedback();
       break;
     case 'adaptive':
       if (state.phase === 'practice') {
@@ -481,6 +507,8 @@ document.addEventListener('click', (e) => {
         break;
       }
       if (!confirm('Open your email app? Attach your downloaded JSON file manually.')) break;
+      openingEmail = true;
+      setTimeout(() => (openingEmail = false), 1000);
       location.href =
         'mailto:' +
         encodeURIComponent(contacts.email) +
@@ -489,7 +517,7 @@ document.addEventListener('click', (e) => {
         '&body=' +
         encodeURIComponent('Attach your Nyayas progress JSON file here. Keep it to continue later.');
       notice = 'Email draft requested. Attach the downloaded file before sending.';
-      render();
+      renderInPlace('email');
       break;
     }
     case 'whatsapp': {
@@ -509,7 +537,7 @@ document.addEventListener('click', (e) => {
         'noopener,noreferrer',
       );
       notice = 'WhatsApp chat requested. Attach the downloaded file manually.';
-      render();
+      renderInPlace('whatsapp');
       break;
     }
     case 'end': {
@@ -530,12 +558,13 @@ document.addEventListener('click', (e) => {
     }
     case 'more-history':
       historyLimit += 30;
-      render();
+      renderInPlace('more-history');
       break;
   }
 });
 window.addEventListener('beforeunload', (e) => {
-  if (state) {
+  // Opening an email draft does not leave the page, so it needs no warning.
+  if (state && !openingEmail) {
     e.preventDefault();
     e.returnValue = '';
   }
