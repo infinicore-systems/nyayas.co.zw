@@ -1,0 +1,7 @@
+{
+  "name": "nyayas-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "Kept separate so the site and its deploys have no dependencies",
+  "devDependencies": { "playwright": "1.63.0" }
+}

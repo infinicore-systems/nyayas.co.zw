@@ -28,8 +28,7 @@ npm start
 # Open http://localhost:8080
 
 # Browser test
-npm ci
-npx playwright install chromium
+(cd tests/browser && npm ci && npx playwright install chromium)
 npm run test:browser
 ```
 

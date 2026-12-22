@@ -24,7 +24,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+          cache-dependency-path: tests/browser/package-lock.json
       - run: npm test
+      - run: npm ci
+        working-directory: tests/browser
       - run: npx playwright install --with-deps chromium
+        working-directory: tests/browser
       - run: npm run test:browser
