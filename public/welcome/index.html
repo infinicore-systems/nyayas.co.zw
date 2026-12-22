@@ -21,12 +21,20 @@
   <p class="welcome">Welcome to Nyayas.</p><p class="sub">Learn Shona. Connect with Zimbabwe.</p>
   <section class="gate" aria-label="Welcome preview">
     <div class="verification">
-      <label class="demo-check"><input id="ready" type="checkbox"><span>I'm ready<small>Preview interaction only — not human verification.</small></span></label>
+      <button type="button" class="verify-trigger" id="verify">Verify with Turnstile</button>
+      <div id="turnstile-widget"></div>
+      <p class="verification-note" id="verification-note">Human verification uses Cloudflare Turnstile. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Privacy</a></p>
+      <label class="demo-check" id="local-ready" hidden><input id="ready" type="checkbox"><span>I'm ready<small>Local interaction test only.</small></span></label>
     </div>
-    <p id="status" class="status" role="status" aria-live="polite">When you're ready, continue to learning.</p>
+    <p id="status" class="status" role="status" aria-live="polite">Complete verification, then select Proceed.</p>
     <button id="proceed" class="proceed" type="button" disabled><span id="proceed-label">Proceed</span><span lang="sn">· Handei</span><span class="arrow" aria-hidden="true">→</span><i aria-hidden="true"></i></button>
-    <a class="silent-link" id="skip" href="/">Skip welcome and learn</a>
-    <p class="preview-note">Welcome concept · the learning app is unchanged.</p>
+    <a class="silent-link" id="skip" href="/">Skip welcome and learn (no verification)</a>
+    <p class="preview-note">Welcome preview · learning remains available directly.</p>
+  </section>
+  <section class="local-sound" id="local-sound" aria-label="Private soundtrack test" hidden>
+    <label for="local-track">Test Chikwata Chauya</label>
+    <input type="file" id="local-track" accept="audio/mpeg,.mp3">
+    <small>Choose your MP3; Nyayas does not upload or store it.</small>
   </section>
   <section class="soundtrack" id="soundtrack" aria-label="Optional entrance soundtrack" hidden>
     <button type="button" id="sound" aria-label="Play soundtrack"><span id="sound-icon" aria-hidden="true">▶</span></button>
