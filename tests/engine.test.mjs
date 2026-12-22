@@ -51,7 +51,7 @@ test('adaptive sampling repeats neither recent IDs nor deterministic state misma
  for(let i=0;i<30;i++){
   assert.equal(nextQuestion(s),nextQuestion(importProgress(exportProgress(s))));
   assert.ok(!s.attempts.slice(-12).some(a=>a.id===s.currentId));
-  s=advance(submit(s,byId[s.currentId].answer));
+  s=startExercise(advance(submit(s,byId[s.currentId].answer)));
  }
  assert.ok(statistics(s).subject.mastered);
 });

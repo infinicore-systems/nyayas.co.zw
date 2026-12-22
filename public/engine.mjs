@@ -150,36 +150,106 @@ export function placement(state){
   const complete=diagnostic.length===diagnosticIds.length;
   return {confirmed,partial,complete,total:diagnosticIds.length,level:complete?PLACEMENTS[confirmed<=3?0:confirmed<=7?1:2]:null};
 }
+// Practice order. Everything here is worked out from the recorded answers, so a saved
+// file needs no extra scheduling data. Gaps are counted in other questions, not days.
+const RETRY_GAP=3, MAX_RETRY_GAP=24; // doubles each time the same question is missed again
+const CONFIRM_GAPS=[10,30];          // after one, then two, independent correct answers
+const STRONG_GAP=12;                 // rest before reviewing a strong skill; doubles as it holds
+const TURN_LIMIT=20;                 // answers before trying another skill for a while
+const skillOf=a=>byId[a.id].skill;
+const independent=a=>a.verdict==='correct' && !a.assisted;
+const practiced=state=>state.attempts.filter(a=>a.mode==='practice');
+// Questions the learner missed, or needed a hint for, until answered three times
+// independently. A self-reviewed answer settles the question.
+function unsettled(practice){
+  const items=new Map();
+  practice.forEach((a,i)=>{
+    const item=items.get(a.id);
+    if(independent(a)){if(item){item.streak++;item.misses=0;item.last=i;if(item.streak>CONFIRM_GAPS.length)items.delete(a.id);}}
+    else if(a.verdict==='self')items.delete(a.id);
+    else items.set(a.id,{streak:0,misses:(item?.misses||0)+1,last:i});
+  });
+  return items;
+}
+function dueRetry(practice,inScope){
+  const items=unsettled(practice), last=practice.at(-1);
+  // Never two returning questions in a row: keep fresh examples coming.
+  if(!last||unsettled(practice.slice(0,-1)).has(last.id))return null;
+  let best=null;
+  for(const [id,item] of items){
+    const gap=item.streak?CONFIRM_GAPS[item.streak-1]:Math.min(RETRY_GAP*2**(item.misses-1),MAX_RETRY_GAP);
+    const overdue=practice.length-1-item.last-gap;
+    if(overdue>=0 && inScope(byId[id].skill) && (!best||overdue>best.overdue))best={id,overdue};
+  }
+  return best?.id??null;
+}
+// How long the learner has been working on a skill, looking past single review questions.
+function turnLength(practice,skill){
+  let count=0;
+  for(let i=practice.length-1;i>=0;i--){
+    if(skillOf(practice[i])===skill)count++;
+    else if(i===0||skillOf(practice[i-1])!==skill)break;
+  }
+  return count;
+}
 export function recommend(state){
-  const stats=statistics(state);
   if(state.focus && skills.some(s=>s.id===state.focus))return state.focus;
-  // Stay with one skill until there is evidence of independent recovery.
-  const current=state.phase==='practice' && byId[state.currentId]?.skill;
-  if(current && !stats[current].mastered)return current;
-  const ready=skills.filter(s=>!stats[s.id].mastered);
-  if(!ready.length)return skills.reduce((a,b)=>stats[a.id].practice<=stats[b.id].practice?a:b).id;
+  const stats=statistics(state), practice=practiced(state);
+  // Stay with one skill until there is evidence of independent recovery. If the last
+  // question only reviewed a strong skill, go back to the skill it interrupted.
+  const open=state.phase==='practice' && state.currentId?[byId[state.currentId].skill]:[];
+  const last=practice.at(-1);
+  if(open.length && practice.length>1 && statistics({...state,attempts:state.attempts.slice(0,-1)})[skillOf(last)].mastered)open.unshift(skillOf(practice.at(-2)));
+  const current=open.find(id=>!stats[id].mastered);
+  const stalled=current && turnLength(practice,current)>=TURN_LIMIT;
+  if(current && !stalled)return current;
+  const ready=skills.filter(s=>!stats[s.id].mastered && s.id!==current);
+  if(!ready.length)return current||skills.reduce((a,b)=>stats[a.id].practice<=stats[b.id].practice?a:b).id;
   const strongStart=id=>stats[id].mastered || (stats[id].diagnostic.length>0 && stats[id].diagnostic.every(a=>a.verdict==='correct'));
   const prerequisites={tense:['subject'],questions:['subject'],negative:['subject'],clause:['subject','negative','questions'],subjunctive:['subject'],object:['subject','tense'],noun:['subject']};
-  const candidates=ready.filter(s=>(prerequisites[s.id]||[]).every(strongStart));
+  const candidates=ready.filter(s=>(prerequisites[s.id]||[]).every(id=>strongStart(id)||stats[id].practice>=TURN_LIMIT));
   const choices=candidates.length?candidates:ready;
+  // After a long turn without a breakthrough, a change helps: take the least practised skill.
+  if(stalled)return choices.reduce((a,b)=>stats[a.id].practice<=stats[b.id].practice?a:b).id;
   // Foundational gaps first; then revisit diagnostic strengths to confirm them.
   return (choices.find(s=>!strongStart(s.id))||choices[0]).id;
 }
-export function nextQuestion(state){
-  const skill=recommend(state), records=state.attempts.filter(a=>byId[a.id].skill===skill);
-  const last=records.filter(a=>a.mode==='practice').at(-1);
+function freshQuestion(state,skill){
+  const last=practiced(state).filter(a=>skillOf(a)===skill).at(-1);
   let direction='sn-en';
   if(skill==='subject' && last && last.verdict!=='correct') direction='who';
   else if(last?.verdict==='correct' && byId[last.id].direction!=='en-sn') direction='en-sn';
-  else if(last?.verdict==='correct' && byId[last.id].direction==='en-sn') direction='sn-en';
-  else if(last && byId[last.id].direction==='en-sn')direction='sn-en';
   const recent=new Set(state.attempts.slice(-12).map(a=>a.id));
-  let pool=questions.filter(q=>q.skill===skill && q.direction===direction && !recent.has(q.id));
-  if(!pool.length)pool=questions.filter(q=>q.skill===skill && !recent.has(q.id));
-  if(!pool.length)pool=questions.filter(q=>q.skill===skill && q.direction===direction);
-  if(!pool.length)pool=questions.filter(q=>q.skill===skill);
-  const q=pick(pool,state.seed+'-'+state.attempts.length+'-'+skill+'-'+direction);
-  return q.id;
+  const all=questions.filter(q=>q.skill===skill), unseen=all.filter(q=>!recent.has(q.id));
+  const matching=unseen.filter(q=>q.direction===direction), pool=matching.length?matching:unseen;
+  if(pool.length)return pick(pool,state.seed+'-'+state.attempts.length+'-'+skill+'-'+direction).id;
+  // A small skill can run out: use the question that was seen longest ago.
+  const seen=q=>state.attempts.findLastIndex(a=>a.id===q.id);
+  return all.reduce((a,b)=>seen(b)<seen(a)?b:a).id;
+}
+export function nextQuestion(state){
+  const skill=recommend(state), practice=practiced(state), stats=statistics(state);
+  const allStrong=!state.focus && skills.every(s=>stats[s.id].mastered);
+  const retry=dueRetry(practice,id=>allStrong||id===skill);
+  if(retry)return retry;
+  // While a new skill is being learned, slip in single questions from strong skills:
+  // missed ones after two answers in the new skill, a check that others hold after four.
+  const settled=n=>practice.length>=n && practice.slice(-n).every(a=>skillOf(a)===skill);
+  if(!state.focus && !allStrong && settled(2)){
+    const missed=dueRetry(practice,id=>stats[id].mastered);
+    if(missed)return missed;
+    const rest=id=>practice.length-1-practice.findLastIndex(a=>skillOf(a)===id);
+    const rested=settled(4)?skills.filter(s=>stats[s.id].mastered && rest(s.id)>=STRONG_GAP*2**Math.min(stats[s.id].distinct-4,3)):[];
+    if(rested.length)return freshQuestion(state,rested.reduce((a,b)=>rest(b.id)>rest(a.id)?b:a).id);
+  }
+  return freshQuestion(state,skill);
+}
+// Why the current question is being asked again, so the page can say so.
+export function reviewReason(state){
+  if(state.phase!=='practice'||!state.currentId)return null;
+  const before={...state,attempts:state.answered?state.attempts.slice(0,-1):state.attempts};
+  if(unsettled(practiced(before)).has(state.currentId))return 'missed';
+  return !state.focus && statistics(before)[byId[state.currentId].skill].mastered?'strong':null;
 }
 export function submit(state,input){
   if(state.answered)throw Error('Question already answered.');
@@ -207,13 +277,23 @@ export function advance(state){
     if(n<diagnosticIds.length)return {...state,diagnosticIndex:n,currentId:diagnosticIds[n],draft:'',answered:false};
     return {...state,phase:'summary',diagnosticIndex:n,currentId:null,draft:'',answered:false};
   }
-  const s={...state,draft:'',answered:false,hintUsed:false};
-  const currentId=nextQuestion(s);
-  const changed=byId[currentId].skill!==byId[state.currentId].skill;
-  return {...s,currentId,lessonPending:changed};
+  let s={...state,draft:'',answered:false,hintUsed:false};
+  if(focusComplete(s)){const {focusFrom,...rest}=s;s={...rest,focus:null};}
+  const currentId=nextQuestion(s), skill=byId[currentId].skill;
+  // Teach when a skill begins or is picked up again, not before a review question
+  // or straight after one.
+  const continuing=practiced(s).slice(-2).some(a=>skillOf(a)===skill);
+  return {...s,currentId,lessonPending:!continuing && !statistics(s)[skill].mastered};
+}
+// A chosen skill has had its turn once it is strong and was practised since it was chosen,
+// so choosing a skill that is already strong still gives a short set of questions.
+function focusComplete(state){
+  if(!state.focus||!statistics(state)[state.focus].mastered)return false;
+  return state.attempts.slice(state.focusFrom??0).filter(a=>a.mode==='practice' && skillOf(a)===state.focus).length>=4;
 }
 export function beginPractice(state,focus=null){
-  const s={...state,phase:'practice',focus,draft:'',answered:false,hintUsed:false,currentId:null};
+  const {focusFrom,...rest}=state;
+  const s={...rest,phase:'practice',focus,...(focus?{focusFrom:state.attempts.length}:{}),draft:'',answered:false,hintUsed:false,currentId:null};
   return {...s,currentId:nextQuestion(s),lessonPending:true};
 }
 export function startExercise(state){
@@ -252,7 +332,10 @@ export function importProgress(text,{curriculum=CURRICULUM,migrations=MIGRATIONS
   const lessonPending=raw.lessonPending??(raw.phase==='practice'&&!raw.answered&&!raw.draft.trim());
   const hintUsed=raw.hintUsed??false;
   if(typeof lessonPending!=='boolean'||typeof hintUsed!=='boolean'||(lessonPending&&(raw.phase!=='practice'||raw.answered))||(hintUsed&&raw.phase!=='practice')||(raw.answered&&hintUsed!==Boolean(attempts.at(-1)?.assisted)))throw Error('Invalid lesson or hint position.');
-  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:curriculum,learner:{firstName:raw.learner.firstName.trim()},seed:raw.seed,startedAt:raw.startedAt,phase:raw.phase,diagnosticIndex:raw.diagnosticIndex,attempts,currentId:raw.currentId,draft:raw.draft,answered:raw.answered,focus:raw.focus,lessonPending,hintUsed};
+  // Optional: files saved before this was recorded do not have it.
+  if(raw.focusFrom!==undefined && (!Number.isInteger(raw.focusFrom)||raw.focusFrom<0||raw.focus===null))throw Error('Invalid chosen skill.');
+  const focusFrom=raw.focusFrom===undefined?{}:{focusFrom:Math.min(raw.focusFrom,attempts.length)};
+  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:curriculum,learner:{firstName:raw.learner.firstName.trim()},seed:raw.seed,startedAt:raw.startedAt,phase:raw.phase,diagnosticIndex:raw.diagnosticIndex,attempts,currentId:raw.currentId,draft:raw.draft,answered:raw.answered,focus:raw.focus,...focusFrom,lessonPending,hintUsed};
 }
 export function encouragement(state){
   const a=state.attempts.at(-1);

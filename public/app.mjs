@@ -26,6 +26,7 @@ import {
   PLACEMENTS,
   startExercise,
   revealHint,
+  reviewReason,
 } from './engine.mjs';
 import { lessons, exerciseHint } from './lessons.mjs';
 import { focusCurrentView, bindAnswerInput, bindHint } from './answer-input.mjs';
@@ -204,6 +205,10 @@ function lessonView(s) {
 function lessonExample(s) {
   return `<div class="lesson-tip"><strong>${E(s.name)}</strong><br>${E(s.tip)}</div>`;
 }
+const reviewNotes = {
+  missed: 'You practised this one earlier. See if it comes more easily now.',
+  strong: 'A quick review of a skill you are strong in.',
+};
 function learn() {
   if (state.phase === 'summary') {
     summary();
@@ -217,14 +222,15 @@ function learn() {
     lessonView(s);
     return;
   }
-  const skillStats = statistics(state)[s.id];
+  const skillStats = statistics(state)[s.id],
+    reviewNote = reviewNotes[reviewReason(state)];
   const percent = diag
     ? Math.round(((state.diagnosticIndex + (state.answered ? 1 : 0)) / diagnosticIds.length) * 100)
     : Math.round((Math.min(skillStats.distinct, 4) / 4) * 100);
   const title = diag ? 'Find your starting point' : s.name;
   main.innerHTML = `${header(title, diag ? 'No pressure, ' + state.learner.firstName + '. This is not a test you can fail. Skip anything unfamiliar.' : 'Try applying the pattern, ' + state.learner.firstName + '.', diag ? 'Starting-point assessment' : 'Practice')}
   <div class="lesson-grid"><div><div class="progress-label"><span>${diag ? 'Question ' + (state.diagnosticIndex + 1) + ' of ' + diagnosticIds.length : 'Different independent answers in this skill'}</span><span>${diag ? percent + '%' : Math.min(skillStats.distinct, 4) + ' / 4'}</span></div><div class="progress-strip"><div class="progress-fill" style="width:${percent}%"></div></div>
-  ${!diag ? ' <p class="small muted practice-progress-note">A strong skill also needs both translation directions and consistent recent answers.</p>' : ''}<section class="card exercise-card" aria-label="Current exercise"><div class="exercise-type"><span class="circle">${diag ? '?' : '↔'}</span>${E(labelDirection(q))}</div><p class="prompt" lang="${q.direction === 'en-sn' ? 'en' : 'sn'}">${E(q.prompt)}</p><form id="answer-form">
+  ${!diag ? ' <p class="small muted practice-progress-note">A strong skill also needs both translation directions and consistent recent answers.</p>' : ''}<section class="card exercise-card" aria-label="Current exercise"><div class="exercise-type"><span class="circle">${diag ? '?' : '↔'}</span>${E(labelDirection(q))}</div>${reviewNote ? `<p class="prompt-note review-note">${E(reviewNote)}</p>` : ''}<p class="prompt" lang="${q.direction === 'en-sn' ? 'en' : 'sn'}">${E(q.prompt)}</p><form id="answer-form">
   ${q.options ? `<p class="prompt-note">Choose one answer below.</p><div class="options" role="group" aria-label="Choose who is performing the action">${q.options.map((x) => `<button type="button" class="option ${state.draft === x ? 'selected' : ''}" aria-pressed="${state.draft === x}" data-option="${E(x)}" ${state.answered ? 'disabled' : ''}>${E(x)}</button>`).join('')}</div>` : `<label for="answer" class="prompt-note">${state.answered ? 'Your checked answer' : 'Your translation'}</label><textarea rows="2" id="answer" class="answer-input" maxlength="500" inputmode="text" enterkeyhint="done" lang="${q.direction === 'en-sn' ? 'sn' : 'en'}" ${q.direction === 'en-sn' ? 'spellcheck="false" autocorrect="off"' : ''} placeholder="${state.answered ? 'Skipped' : 'Tap here and type your translation…'}" ${state.answered ? 'readonly' : ''}>${E(state.draft)}</textarea>`}
   ${!state.answered ? `<div class="exercise-actions">${btn('I’m not sure', 'skip', 'ghost')}<button class="primary" type="button" id="check">Check my answer →</button></div>` : ''}</form>
   ${state.answered ? `<section class="feedback ${E(last.verdict)}" tabindex="-1" aria-labelledby="feedback-title" aria-describedby="feedback-note"><h3 id="feedback-title">${E(encouragement(state))}</h3><p id="feedback-note">${E(feedbackNote(q, last))}</p><div class="answer-label">Expected answer</div><div class="correct-answer" lang="${q.direction === 'en-sn' ? 'sn' : 'en'}">${E(q.answer)}</div>${breakdown(q.parts, q.direction === 'en-sn' ? q.answer : q.prompt, q.direction === 'en-sn' ? q.prompt : q.direction === 'who' ? q.answer + ' (subject)' : q.answer)}<p>${E(q.explain)}</p>${last.assisted ? '<p class="small muted">Guided practice · You used a hint. Try the next example independently when ready.</p>' : ''}${!diag ? lessonExample(s) : ''}<div class="button-row">${canMarkVariant(last) ? btn('My wording is also valid', 'variant', 'secondary') : ''}${btn(diag && state.diagnosticIndex === diagnosticIds.length - 1 ? 'See my learning plan →' : 'Next question →', 'next')}</div></section>` : !diag ? `<div class="practice-help"><button type="button" class="secondary hint-button" id="hint-toggle" aria-expanded="${state.hintUsed}" aria-controls="hint-panel">${state.hintUsed ? 'Hide hint' : 'Need a hint?'}</button>${btn('Review the lesson', 'review-lesson', 'ghost')}<div id="hint-panel" class="lesson-tip" ${state.hintUsed ? '' : 'hidden'}><strong>Try this clue</strong><p>${E(exerciseHint(q))}</p><small>Using a hint is encouraged while learning. This answer will be marked as guided practice.</small></div></div>` : ''}
@@ -445,11 +451,15 @@ document.addEventListener('click', (e) => {
     case 'skip':
       answer('');
       break;
-    case 'next':
+    case 'next': {
+      const chosen = state.focus;
       state = advance(state);
       render();
       focusRenderedView();
+      if (chosen && !state.focus)
+        showToast(`${skills.find((s) => s.id === chosen).short} is strong now. Back to adaptive learning.`);
       break;
+    }
     case 'practice':
       state = beginPractice(state);
       switchView('learn');

@@ -174,3 +174,34 @@ test('phone menu buttons are easy to tap and saving keeps focus', async (t) => {
   await page.waitForTimeout(300);
   assert.deepEqual(dialogs, ['confirm'], 'Opening an email draft should not warn about leaving.');
 });
+
+test('a missed question returns with a note, and a strong chosen skill hands back', async (t) => {
+  const { page, problems } = await openPage(t, { width: 360, height: 740 });
+  await page.fill('#name', 'Test');
+  await page.click('#start-form button[type=submit]');
+  for (let i = 0; i < diagnosticIds.length; i++) {
+    await page.click('[data-action=skip]');
+    await page.click('[data-action=next]');
+  }
+  await page.click('[data-view=progress]');
+  await page.click('[data-focus=noun]');
+  await page.click('[data-action=start-exercise]');
+  const first = await page.innerText('.prompt');
+  // Answer from the page itself: skip once to see the expected answer, then use it.
+  const known = new Map();
+  let returned = false;
+  for (let i = 0; i < 40 && !(await page.locator('.teaching-card').count()); i++) {
+    const prompt = await page.innerText('.prompt');
+    if (i > 0 && prompt === first) {
+      returned = true;
+      assert.match(await page.innerText('.review-note'), /practised this one earlier/);
+    }
+    if (known.has(prompt)) await page.fill('#answer', known.get(prompt));
+    await page.click(known.has(prompt) ? '#check' : '[data-action=skip]');
+    known.set(prompt, await page.innerText('.correct-answer'));
+    await page.click('[data-action=next]');
+  }
+  assert.ok(returned);
+  assert.match(await page.innerText('#toast'), /strong now\. Back to adaptive learning/);
+  assert.deepEqual(problems, []);
+});
