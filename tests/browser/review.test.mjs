@@ -5,7 +5,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { chromium } from 'playwright';
-import { round } from '../../public/review/round.mjs';
+import { rounds } from '../../public/review/rounds.mjs';
+
+const round = { groups: rounds.flatMap(({ groups }) => groups) };
 
 const root = new URL('../../public/', import.meta.url);
 const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
@@ -71,10 +73,10 @@ test('a reviewer approves whole groups, flags two items, returns later and sends
 
   await page.getByRole('heading', { name: 'All done' }).waitFor();
   await page.getByLabel('Your name').fill('Example');
-  const total = round.groups.reduce((sum, group) => sum + group.items.length, 0);
+  const sizes = rounds.map(({ groups }) => groups.reduce((sum, group) => sum + group.items.length, 0));
   const message = await page.locator('#message').textContent();
   assert.match(message, /Reviewed by: Example/);
-  assert.ok(message.includes(`Right: ${total - 2} of ${total}`));
+  assert.deepEqual(message.match(/Right: .+/g), sizes.map((size, i) => `Right: ${i ? size : size - 2} of ${size}`));
   assert.ok(message.includes('Better <b>wording</b>'));
   assert.match(message, /Not sure:\n1\./);
   const link = new URL(await page.getByRole('link', { name: 'Send on WhatsApp' }).getAttribute('href'));

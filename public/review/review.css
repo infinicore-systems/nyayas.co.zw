@@ -31,3 +31,5 @@
 .message-title{font-family:inherit;margin:28px 0 0}
 /* The notice sits over the approve button, so let taps through. */
 #toast{pointer-events:none}
+.round-title{font-size:23px;margin:30px 0 0}
+.round-title+.group-list{margin-top:12px}

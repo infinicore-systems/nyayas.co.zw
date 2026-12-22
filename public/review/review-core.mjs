@@ -66,30 +66,41 @@ export function nextGroup(round, marks, afterId) {
   return order.find((group) => !groupMarks(marks, group).done) ?? null;
 }
 
-export function buildMessage(round, marks) {
-  const total = tally(round, marks);
-  const lines = [`Nyayas Shona review: ${round.title}`];
-  if (marks.name.trim()) lines.push(`Reviewed by: ${marks.name.trim()}`);
-  if (marks.area.trim()) lines.push(`Dialect or home area: ${marks.area.trim()}`);
-  lines.push('', `Right: ${total.right} of ${total.items}`);
+// One set of groups for the whole page. Group ids must be unique across rounds.
+export function allGroups(rounds) {
+  return { groups: rounds.flatMap((round) => round.groups) };
+}
 
+function roundLines(round, marks) {
+  const total = tally(round, marks);
+  const lines = [round.title.toUpperCase(), `Right: ${total.right} of ${total.items}`];
   const section = (heading, wanted) => {
     const found = [];
+    let count = 0;
     for (const group of round.groups) {
       for (const [index, comment] of Object.entries(groupMarks(marks, group).flags)) {
         if (Boolean(comment.trim()) !== wanted) continue;
         const item = group.items[index];
-        found.push(`${found.length + 1}. ${item.shona ?? item.note} (${group.title} ${Number(index) + 1})`);
+        count += 1;
+        found.push(`${count}. ${item.shona ?? item.note} (${group.title} ${Number(index) + 1})`);
         if (wanted) found.push(`   ${comment.trim().replace(/\s+/g, ' ')}`);
       }
     }
-    if (found.length) lines.push('', heading, ...found);
+    if (found.length) lines.push(heading, ...found);
   };
   section('Needs a change:', true);
   section('Not sure:', false);
-
   const open = round.groups.filter((group) => !groupMarks(marks, group).done);
-  if (open.length) lines.push('', `Not checked yet: ${open.map((group) => group.title).join(', ')}`);
-  lines.push('', `Ref: ${round.id}-${fingerprint(round.groups)}`);
+  if (open.length === round.groups.length) lines.push('Not checked yet: all groups');
+  else if (open.length) lines.push(`Not checked yet: ${open.map((group) => group.title).join(', ')}`);
+  lines.push(`Ref: ${round.id}-${fingerprint(round.groups)}`);
+  return lines;
+}
+
+export function buildMessage(rounds, marks) {
+  const lines = ['Nyayas Shona review'];
+  if (marks.name.trim()) lines.push(`Reviewed by: ${marks.name.trim()}`);
+  if (marks.area.trim()) lines.push(`Dialect or home area: ${marks.area.trim()}`);
+  for (const round of rounds) lines.push('', ...roundLines(round, marks));
   return lines.join('\n');
 }

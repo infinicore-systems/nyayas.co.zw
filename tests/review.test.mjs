@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { round } from '../public/review/round.mjs';
-import { buildMessage, emptyMarks, groupMarks, nextGroup, readMarks, tally } from '../public/review/review-core.mjs';
+import { rounds } from '../public/review/rounds.mjs';
+import { allGroups, buildMessage, emptyMarks, groupMarks, nextGroup, readMarks, tally } from '../public/review/review-core.mjs';
 
 const sample = {
   id: 'round-x',
@@ -12,12 +12,13 @@ const sample = {
   ],
 };
 
-test('the current round is complete and its ids are safe to link to', () => {
+test('the current rounds are complete and their ids are unique and safe to link to', () => {
+  const round = allGroups(rounds);
   const ids = round.groups.map((group) => group.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const group of round.groups) {
     assert.match(group.id, /^[a-z-]+$/);
-    assert.ok(!['send', 'main'].includes(group.id));
+    assert.ok(!['send', 'main', ...rounds.map(({ id }) => id)].includes(group.id));
     assert.ok(group.items.length);
     for (const item of group.items) {
       assert.ok(item.note);
@@ -46,12 +47,17 @@ test('the message says what is right, wrong, unsure and unchecked', () => {
   first.done = true;
   first.flags[1] = 'Better\nwording';
   first.flags[2] = '';
-  const message = buildMessage(sample, marks);
+  const message = buildMessage([sample], marks);
   assert.match(message, /Reviewed by: Example/);
   assert.match(message, /Right: 1 of 4/);
   assert.match(message, /Needs a change:\n1\. Inguvai\? \(First 2\)\n   Better wording/);
   assert.match(message, /Not sure:\n1\. Pamusoroi\. \(First 3\)/);
   assert.match(message, /Not checked yet: Second/);
+
+  const other = { id: 'round-y', title: 'Other', groups: [{ id: 'c', title: 'Third', items: [{ topic: 'T', note: 'n' }] }] };
+  const both = buildMessage([sample, other], marks);
+  assert.match(both, /SAMPLE\nRight: 1 of 4/);
+  assert.match(both, /OTHER\nRight: 0 of 1\nNot checked yet: all groups\nRef: round-y-/);
 });
 
 test('saved marks come back, except for wording that has changed', () => {

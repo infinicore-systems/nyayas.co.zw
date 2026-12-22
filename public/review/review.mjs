@@ -1,7 +1,8 @@
-import { round } from './round.mjs';
-import { buildMessage, emptyMarks, groupMarks, nextGroup, readMarks, tally } from './review-core.mjs';
+import { rounds } from './rounds.mjs';
+import { allGroups, buildMessage, emptyMarks, groupMarks, nextGroup, readMarks, tally } from './review-core.mjs';
 
-const KEY = `nyayas-review-${round.id}`;
+const KEY = 'nyayas-review';
+const round = allGroups(rounds);
 const main = document.querySelector('#main');
 let marks = emptyMarks();
 let saveFailed = false;
@@ -55,12 +56,19 @@ function detailsField(name, label) {
     el('label', { for: name }, label, ' ', el('span', { class: 'optional' }, '(optional)')), input);
 }
 
+function groupLink(group) {
+  const { done, flags } = groupMarks(marks, group);
+  const flagged = Object.keys(flags).length;
+  const status = [done ? '✓ Checked' : kind(group, group.items.length), flagged && `${flagged} marked`];
+  return el('li', {}, el('a', { class: `group-link${done ? ' done' : ''}`, href: `#${group.id}` },
+    group.title, el('small', {}, status.filter(Boolean).join(', '))));
+}
+
 function homeView() {
   const total = tally(round, marks);
   const next = nextGroup(round, marks);
   const started = total.unchecked < total.items || total.change + total.unsure > 0;
   return [
-    el('p', { class: 'eyebrow' }, round.title),
     el('h1', { tabindex: -1 }, 'Help us check our Shona'),
     el('p', {}, 'Would a Shona speaker really say this, and is the English right? You only need to point out what is wrong.'),
     el('ol', { class: 'steps' },
@@ -70,13 +78,10 @@ function homeView() {
     el('div', { class: 'review-actions' },
       next && el('a', { class: 'primary wide', href: `#${next.id}` }, started ? `Continue: ${next.title}` : 'Start'),
       started && el('a', { class: `${next ? 'secondary' : 'primary'} wide`, href: '#send' }, 'Send my answers')),
-    el('ul', { class: 'group-list', 'aria-label': 'Groups' }, ...round.groups.map((group) => {
-      const { done, flags } = groupMarks(marks, group);
-      const flagged = Object.keys(flags).length;
-      const status = [done ? '✓ Checked' : kind(group, group.items.length), flagged && `${flagged} marked`];
-      return el('li', {}, el('a', { class: `group-link${done ? ' done' : ''}`, href: `#${group.id}` },
-        group.title, el('small', {}, status.filter(Boolean).join(', '))));
-    })),
+    ...rounds.flatMap((part) => [
+      el('h2', { class: 'round-title', id: part.id }, part.title),
+      el('ul', { class: 'group-list', 'aria-labelledby': part.id }, ...part.groups.map(groupLink)),
+    ]),
     el('p', { class: 'small muted' }, saveFailed
       ? 'This browser is not letting the page save, so please send your answers before you close it.'
       : 'Your answers are kept on this device, so you can stop and come back. Nothing reaches us until you send it.'),
@@ -157,7 +162,7 @@ function groupView(group) {
   label();
   return [
     el('a', { class: 'back-link', href: '#' }, '← All groups'),
-    el('p', { class: 'eyebrow' }, `Group ${round.groups.indexOf(group) + 1} of ${round.groups.length}`),
+    el('p', { class: 'eyebrow' }, `Group ${round.groups.indexOf(group) + 1} of ${round.groups.length} · ${rounds.find(({ groups }) => groups.includes(group)).title}`),
     el('h1', { tabindex: -1 }, group.title),
     el('p', {}, `Read all ${kind(group, count)}, including the smaller text. Mark only what is wrong, then use the button at the end.`),
     el('ul', { class: 'items' }, ...group.items.map((_, index) => itemCard(group, index, label))),
@@ -170,7 +175,7 @@ function sendView() {
   const preview = el('div', { class: 'message-preview', id: 'message' });
   const whatsapp = el('a', { class: 'primary wide', target: '_blank', rel: 'noopener noreferrer' }, 'Send on WhatsApp');
   const refresh = () => {
-    preview.textContent = buildMessage(round, marks);
+    preview.textContent = buildMessage(rounds, marks);
     whatsapp.href = `https://wa.me/?text=${encodeURIComponent(preview.textContent)}`;
   };
   refresh();

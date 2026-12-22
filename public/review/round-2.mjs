@@ -1,4 +1,4 @@
-// The Shona now waiting for a native speaker, shown at /review/. See docs/REVIEW.md.
+// New Shona in the longer course.
 export const round = {
   id: 'round-2',
   title: 'New phrases for the longer course',
