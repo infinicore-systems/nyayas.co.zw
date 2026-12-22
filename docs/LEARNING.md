@@ -27,6 +27,6 @@ A useful grammatical reference is the public-domain FSI Shona Basic Course, espe
 - Add local audio assets for listening comprehension, at natural and slower speeds, with transcript revealed only after the response. Record with consenting contributors; capture dialect, register, attribution, redistribution licence, duration and phrase ID. Avoid synthetic voices that do not support Shona accurately. Use local static audio files, no external player or speech recognition uploads.
 - Add interactive social dialogues, longer clauses and practical scenarios: greetings, arranging visits, helping at home, work, shops, transport, family conversations.
 - Add richer contrastive morphology drills for recent vs distant past, noun-class concords, politeness, negation across tenses and verb extensions. Avoid unrestricted concatenation.
-- Formalise spaced retrieval intervals and a tested backwards-compatible migration strategy when curriculum versions change.
+- Formalise spaced retrieval intervals.
 - Evaluate the written placement and practice metrics with consenting adult volunteers. No telemetry; collect only volunteered, anonymised findings.
 - Consider optional public-domain or explicitly licensed dictionary/audio content after reviewing provenance and redistribution terms.

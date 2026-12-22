@@ -1,0 +1,47 @@
+{
+  "format": "nyayas-progress",
+  "schemaVersion": 1,
+  "curriculumVersion": "2026.12.1",
+  "learner": {
+    "firstName": "Rudo"
+  },
+  "seed": "release-0.1.0",
+  "startedAt": "2026-12-22T09:16:41.237Z",
+  "phase": "diagnostic",
+  "diagnosticIndex": 4,
+  "attempts": [
+    {
+      "id": "what-do-r",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T09:16:41.238Z"
+    },
+    {
+      "id": "where-went-r",
+      "mode": "diagnostic",
+      "answer": "Where did you go yesterday?",
+      "verdict": "correct",
+      "at": "2026-12-22T09:16:41.238Z"
+    },
+    {
+      "id": "come-tomorrow-r",
+      "mode": "diagnostic",
+      "answer": "something else",
+      "verdict": "self",
+      "at": "2026-12-22T09:16:41.239Z"
+    },
+    {
+      "id": "who-we-shanda",
+      "mode": "diagnostic",
+      "answer": "",
+      "verdict": "skipped",
+      "at": "2026-12-22T09:16:41.239Z"
+    }
+  ],
+  "currentId": "know-where-he-r",
+  "draft": "I do not",
+  "answered": false,
+  "focus": null,
+  "exportedAt": "2026-12-22T09:16:41.239Z"
+}

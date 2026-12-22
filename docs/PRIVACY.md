@@ -33,4 +33,10 @@
 
 Attempt records hold stable exercise ID, mode, learner answer, verdict and timestamp, with optional `assisted: true` for guided practice. The additive lesson and hint fields are optional on legacy v1 exports. Those files continue to import; in-progress drafts and feedback remain intact, and a fresh practice question opens its lesson first. Older practice attempts did not track hints. Prompt/expected answer/explanation are reconstructed from the versioned curriculum. The file is portable and readable; it is not encrypted, authenticated, or a credential. Do not trust it as proof of fluency.
 
-Importer caps bytes/records/field lengths, checks exact versions, canonical known question IDs and diagnostic sequence, recomputes automated verdicts, validates current question state, and discards unknown keys. No executable content. Rendering escapes untrusted values. Unsupported versions fail clearly and do not overwrite a current session. Future upgrades require explicit version migrations and retained old exercise definitions.
+Importer caps bytes/records/field lengths, checks the schema version, canonical known question IDs and diagnostic sequence, keeps the recorded verdicts, validates current question state, and discards unknown keys. No executable content. Rendering escapes untrusted values. Unsupported versions fail clearly and do not overwrite a current session.
+
+### Changing content without breaking saved files
+
+- Adding or correcting an accepted answer needs no version change. Past results stay as recorded.
+- Removing or renaming an exercise, or changing the assessment, needs a new `CURRICULUM` version and a step in `public/migrations.mjs`.
+- With each release, add sample files to `tests/fixtures/`. Never edit samples from an earlier release.

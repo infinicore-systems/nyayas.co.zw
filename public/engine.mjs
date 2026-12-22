@@ -1,4 +1,5 @@
 import {CURRICULUM, questions, skills, byId, diagnosticIds, people, verbs} from './curriculum.mjs';
+import {MIGRATIONS,migrateProgress} from './migrations.mjs';
 export const SCHEMA = 1;
 export const MAX_BYTES=2_000_000;
 export const MAX_ATTEMPTS=5000;
@@ -31,6 +32,20 @@ export function evaluate(q,input){
   if(q.direction==='sn-en' && m?.pattern==='subject' && people.some(p=>n.startsWith(normalize(p.pronoun)+' ')))return {verdict:'partial',note:'Check both the subject prefix and the verb. You may have recognised one of them.'};
   if(q.direction==='who')return {verdict:'missed',note:'Look at the first part of the verb. That identifies the person.'};
   return {verdict:'review',note:'This does not match our accepted answers. Compare the meaning below; valid regional wording or another natural translation may be possible.'};
+}
+// Explains a recorded result. The answer may have been given under earlier grading
+// rules, so use today's note only when today's result agrees with the recorded one.
+const recordedNotes={
+  correct:'This was accepted when you answered it.',
+  partial:'This was recorded as partly right. Compare it with the expected answer below.',
+  missed:'This did not match when you answered it. Compare it with the expected answer below.',
+  skipped:'You skipped this one. Let’s break it down.',
+  review:'This was not confirmed when you answered it. Compare it with the expected answer below.',
+  self:'Your answer is marked as self-reviewed, not automatically confirmed.'
+};
+export function feedbackNote(q,attempt){
+  const now=evaluate(q,attempt.answer);
+  return now.verdict===attempt.verdict?now.note:recordedNotes[attempt.verdict];
 }
 function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function pick(pool,seed){return pool[hash(seed)%pool.length];}
@@ -140,16 +155,16 @@ export function exportProgress(state){
 const iso=s=>typeof s==='string' && s.length<=40 && Number.isFinite(Date.parse(s));
 const obj=x=>x!==null && typeof x==='object' && !Array.isArray(x);
 const validText=(x,max)=>typeof x==='string' && x.length<=max;
-export function importProgress(text){
+export function importProgress(text,{curriculum=CURRICULUM,migrations=MIGRATIONS}={}){
   if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_BYTES)throw Error('File is too large. The maximum progress file size is 2 MB.');
   let raw; try{raw=JSON.parse(text);}catch{throw Error('This is not valid JSON. Choose a Nyayas progress file.');}
   if(!obj(raw)||raw.format!=='nyayas-progress'||raw.schemaVersion!==SCHEMA)throw Error('Unsupported progress-file format or version.');
-  if(raw.curriculumVersion!==CURRICULUM)throw Error('This file belongs to a different curriculum version. Keep the original file; a migration is required.');
+  raw=migrateProgress(raw,curriculum,migrations);
   if(!obj(raw.learner)||!validText(raw.learner.firstName,60)||!raw.learner.firstName.trim()||!validText(raw.seed,100)||!iso(raw.startedAt)||!['diagnostic','summary','practice'].includes(raw.phase)||!Number.isInteger(raw.diagnosticIndex)||raw.diagnosticIndex<0||raw.diagnosticIndex>diagnosticIds.length||!Array.isArray(raw.attempts)||raw.attempts.length>MAX_ATTEMPTS||!validText(raw.draft,500)||typeof raw.answered!=='boolean'||!(raw.focus===null||skills.some(s=>s.id===raw.focus)))throw Error('The progress file contains invalid session data.');
   const attempts=raw.attempts.map(a=>{
     if(!obj(a)||typeof a.id!=='string'||!Object.hasOwn(byId,a.id)||!['diagnostic','practice'].includes(a.mode)||!validText(a.answer,500)||!levels.includes(a.verdict)||!iso(a.at))throw Error('The progress history is invalid.');
-    const actual=evaluate(byId[a.id],a.answer).verdict;
-    if(a.verdict==='self'?!['partial','review'].includes(actual):a.verdict!==actual)throw Error('The history contains inconsistent answer results.');
+    // Keep the recorded result. Re-grading here would reject a learner's file
+    // whenever an accepted answer or grading rule is corrected.
     if(a.assisted!==undefined && (typeof a.assisted!=='boolean'||a.mode!=='practice'))throw Error('Invalid hint history.');
     return {id:a.id,mode:a.mode,answer:a.answer,verdict:a.verdict,...(a.assisted?{assisted:true}:{}),at:a.at};
   });
@@ -163,7 +178,7 @@ export function importProgress(text){
   const lessonPending=raw.lessonPending??(raw.phase==='practice'&&!raw.answered&&!raw.draft.trim());
   const hintUsed=raw.hintUsed??false;
   if(typeof lessonPending!=='boolean'||typeof hintUsed!=='boolean'||(lessonPending&&(raw.phase!=='practice'||raw.answered))||(hintUsed&&raw.phase!=='practice')||(raw.answered&&hintUsed!==Boolean(attempts.at(-1)?.assisted)))throw Error('Invalid lesson or hint position.');
-  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:CURRICULUM,learner:{firstName:raw.learner.firstName.trim()},seed:raw.seed,startedAt:raw.startedAt,phase:raw.phase,diagnosticIndex:raw.diagnosticIndex,attempts,currentId:raw.currentId,draft:raw.draft,answered:raw.answered,focus:raw.focus,lessonPending,hintUsed};
+  return {format:'nyayas-progress',schemaVersion:SCHEMA,curriculumVersion:curriculum,learner:{firstName:raw.learner.firstName.trim()},seed:raw.seed,startedAt:raw.startedAt,phase:raw.phase,diagnosticIndex:raw.diagnosticIndex,attempts,currentId:raw.currentId,draft:raw.draft,answered:raw.answered,focus:raw.focus,lessonPending,hintUsed};
 }
 export function encouragement(state){
   const a=state.attempts.at(-1);

@@ -39,7 +39,7 @@ test('reject corrupt, tampered, incompatible, oversized files',()=>{
  assert.throws(()=>importProgress(JSON.stringify({...s,schemaVersion:99})));
  assert.throws(()=>importProgress(JSON.stringify({...s,currentId:'constructor'})));
  assert.throws(()=>importProgress(' '.repeat(MAX_BYTES+1)));
- let a=submit(s,'incorrect');a.attempts[0].verdict='correct';assert.throws(()=>importProgress(exportProgress(a)));
+ const a=submit(s,'incorrect');a.attempts[0].verdict='excellent';assert.throws(()=>importProgress(exportProgress(a)));
 });
 test('files exclude contact fields; extra imported fields sanitised',()=>{
  const s=newSession('Given');
