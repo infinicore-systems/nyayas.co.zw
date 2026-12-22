@@ -2,11 +2,21 @@
 
 ## Data flow
 
-- First name and optional contact details are held in page memory only.
-- The browser receives public static assets. No learning data is posted to an API, form, server function or repository. No service worker or browser persistence is used.
+- First name and optional contact details are held in page memory. Contact details are never saved or exported.
+- The browser receives public static assets. No learning data is posted to an API, form, server function or repository. No service worker is used, and nothing is written to browser storage unless the learner turns on “Remember me on this device” (below).
 - Hosting infrastructure can retain normal access metadata such as IP address and user agent. Do not advertise an absolute guarantee that infrastructure has no request logs.
 - Email and phone are excluded from exported history. Native sharing hands an actual JSON file to a user-selected app, if supported. Email and WhatsApp draft shortcuts disclose the user-selected recipient to that app and require manual attachment. User confirms sending; app/provider may retain the message.
-- End session clears application state after confirmation. Reload/close loses page memory, and the browser may warn of unsaved progress. No recovery service exists.
+- End session clears application state after confirmation, but keeps a copy the learner chose to save on the device. Otherwise reload/close loses page memory, and the browser may warn of unsaved progress. No recovery service exists.
+
+## Remember me on this device
+
+- Off by default. The learner turns it on when starting, when opening a file, or under Save & exit.
+- It keeps one progress file, in the format below, in `localStorage` under the key `nyayas-progress`. It holds the first name, answers and position, never the contact details. It is not encrypted, and it is never sent anywhere.
+- It is updated on every screen change and when the tab is hidden, so a half-typed answer is kept.
+- “Delete from this device” on the start page or under Save & exit removes it. Ending the session does not.
+- A saved copy is only replaced by another learner's after a confirmation. If another tab changes or deletes the copy, this tab stops saving rather than overwriting it.
+- Browsers may clear site data themselves, and may refuse to save. The page says so if saving fails, and still offers the file.
+- Netlify's free plan adds its own badge script to the page. It is not part of this repository.
 
 ## Format v1
 

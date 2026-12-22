@@ -41,7 +41,7 @@ after(async () => {
   server?.close();
 });
 
-async function openPage(t, viewport) {
+async function openPage(t, viewport, onDialog = (dialog) => dialog.accept()) {
   const context = await browser.newContext({ viewport });
   t.after(() => context.close());
   const page = await context.newPage();
@@ -52,7 +52,7 @@ async function openPage(t, viewport) {
     const url = request.url();
     if (!url.startsWith(origin) && !url.startsWith('blob:')) problems.push('External request: ' + url);
   });
-  page.on('dialog', (dialog) => dialog.accept());
+  page.on('dialog', onDialog);
   await page.goto(origin);
   return { page, problems };
 }
@@ -203,5 +203,120 @@ test('a missed question returns with a note, and a strong chosen skill hands bac
   }
   assert.ok(returned);
   assert.match(await page.innerText('#toast'), /strong now\. Back to adaptive learning/);
+  assert.deepEqual(problems, []);
+});
+
+const stored = (page) => page.evaluate(() => Object.keys(localStorage));
+async function begin(page, name, { remember = false } = {}) {
+  await page.fill('#name', name);
+  if (remember) await page.check('#remember');
+  await page.click('#start-form button[type=submit]');
+}
+
+test('without opting in, nothing is left on the device', async (t) => {
+  const { page, problems } = await openPage(t, { width: 390, height: 844 });
+  assert.equal(await page.isChecked('#remember'), false);
+  await begin(page, 'Test');
+  await page.fill('#answer', 'What are');
+  await page.click('[data-view=save]');
+  await page.click('[data-action=end]');
+  assert.deepEqual(await stored(page), []);
+  assert.equal(await page.locator('.saved-card').count(), 0);
+  assert.deepEqual(problems, []);
+});
+
+test('an opted-in learner can close the page, continue, and delete', async (t) => {
+  const asked = [];
+  const { page, problems } = await openPage(t, { width: 360, height: 740 }, (dialog) => {
+    asked.push(dialog.type() + ': ' + dialog.message());
+    return dialog.accept();
+  });
+  await page.fill('#email', 'test@example.invalid');
+  await begin(page, 'Test', { remember: true });
+  await page.click('[data-action=skip]');
+  await page.click('[data-action=next]');
+  await page.fill('#answer', 'half typed');
+  await Promise.all([page.waitForEvent('close'), page.close({ runBeforeUnload: true })]);
+  assert.deepEqual(asked, [], 'Leaving needs no warning when progress is saved.');
+
+  const again = await page.context().newPage();
+  again.on('dialog', (dialog) => dialog.accept());
+  await again.goto(origin);
+  assert.match(await again.innerText('.saved-card'), /Welcome back, Test/);
+  const copy = await again.evaluate(() => localStorage.getItem('nyayas-progress'));
+  assert.doesNotMatch(copy, /example\.invalid/);
+  await again.click('[data-action=resume]');
+  assert.equal(await again.inputValue('#answer'), 'half typed');
+
+  // Ending keeps the copy; deleting removes it for good.
+  await again.click('[data-view=save]');
+  await again.click('[data-action=end]');
+  await again.click('[data-action=resume]');
+  await again.click('[data-view=save]');
+  await again.click('[data-action=forget]');
+  assert.deepEqual(await stored(again), []);
+  assert.equal(await again.evaluate(() => document.activeElement.dataset.action), 'remember');
+  await again.click('[data-view=learn]');
+  await again.click('[data-action=skip]');
+  assert.deepEqual(await stored(again), []);
+  assert.deepEqual(problems, []);
+});
+
+test('someone else’s saved progress is not replaced without asking', async (t) => {
+  let accept = true;
+  const asked = [];
+  const { page } = await openPage(t, { width: 390, height: 844 }, (dialog) => {
+    asked.push(dialog.message());
+    return accept ? dialog.accept() : dialog.dismiss();
+  });
+  await begin(page, 'Rudo', { remember: true });
+  await page.click('[data-view=save]');
+  await page.click('[data-action=end]');
+  accept = false;
+  await begin(page, 'Tino', { remember: true });
+  assert.match(asked.at(-1), /Rudo’s progress saved\. Replace it/);
+  assert.match(await page.innerText('.saved-card'), /Welcome back, Rudo/);
+  // Without the box ticked, Tino can learn and Rudo's copy stays.
+  await page.uncheck('#remember');
+  await begin(page, 'Tino');
+  await page.click('[data-action=skip]');
+  assert.match(await page.evaluate(() => localStorage.getItem('nyayas-progress')), /Rudo/);
+});
+
+test('a damaged copy, or a browser that blocks saving, does not stop learning', async (t) => {
+  const { page, problems } = await openPage(t, { width: 390, height: 844 });
+  await page.evaluate(() => localStorage.setItem('nyayas-progress', '{"half":'));
+  await page.reload();
+  assert.match(await page.innerText('.saved-card'), /could not be opened/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.click('[data-action=download-saved]'),
+  ]);
+  assert.equal(await readFile(await download.path(), 'utf8'), '{"half":');
+  await page.click('[data-action=forget]');
+  assert.deepEqual(await stored(page), []);
+
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await page.reload();
+  await begin(page, 'Test', { remember: true });
+  assert.match(await page.innerText('#toast'), /did not allow saving/);
+  assert.equal(await page.locator('#answer').count(), 1);
+
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.reload();
+  assert.equal(await page.locator('#remember').count(), 0);
+  await begin(page, 'Test');
+  await page.click('[data-view=save]');
+  assert.match(await page.innerText('.export-card'), /does not allow saving on this device/);
   assert.deepEqual(problems, []);
 });

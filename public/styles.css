@@ -88,3 +88,10 @@ footer a:focus-visible,footer button:focus-visible{outline-color:var(--gold)}
   .nav-inner nav{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,auto);justify-content:stretch;gap:4px}
   .nav-link{font-size:14px;padding:8px 4px}
 }
+
+/* Remember me on this device. */
+.remember-field{display:flex;gap:11px;align-items:flex-start;min-height:44px;padding:12px 0;margin-bottom:8px;cursor:pointer}
+.remember-field input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--green)}
+.remember-field small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:3px}
+.saved-card{margin:0 0 22px}
+.saved-card p{margin-bottom:12px}

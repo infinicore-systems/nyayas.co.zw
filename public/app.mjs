@@ -30,6 +30,8 @@ import {
 } from './engine.mjs';
 import { lessons, exerciseHint } from './lessons.mjs';
 import { focusCurrentView, bindAnswerInput, bindHint } from './answer-input.mjs';
+import { createDeviceStore } from './device-store.mjs';
+const device = createDeviceStore(() => localStorage);
 const main = document.querySelector('#main'),
   nav = document.querySelector('#nav'),
   dialog = document.querySelector('#dialog'),
@@ -41,6 +43,7 @@ let state = null,
   notice = '',
   timer,
   openingEmail = false,
+  deviceFailed = false,
   historyLimit = 20,
   builderValues = { person: 'i', verb: 'shanda', tense: 'general' };
 const esc = (x) =>
@@ -77,6 +80,7 @@ const pageTitles = {
   save: 'Save & exit',
 };
 function render() {
+  remember();
   nav.innerHTML = state
     ? ['learn', 'builder', 'progress', 'save']
         .map(
@@ -92,6 +96,38 @@ function render() {
   else if (view === 'save') save();
   main.dataset.view = view;
   document.title = pageTitles[view] ? pageTitles[view] + ' · Nyayas' : 'Nyayas — Learn Shona';
+}
+// Keeps the copy on this device up to date, if the learner asked for one.
+function remember() {
+  if (!state) return;
+  const result = device.update(exportProgress(state));
+  if (result === 'changed')
+    showToast('Saved progress was changed in another tab, so this tab has stopped saving on this device.');
+  if (result === 'failed' && !deviceFailed)
+    showToast('Your latest progress could not be saved on this device. Download a file instead.');
+  deviceFailed = result === 'failed';
+}
+function startRemembering() {
+  deviceFailed = false;
+  if (device.start(exportProgress(state))) return true;
+  showToast('This browser did not allow saving on this device. Download a file instead.');
+  return false;
+}
+function savedOnDevice() {
+  const text = device.read();
+  if (text === null) return null;
+  try {
+    return { text, state: importProgress(text), at: JSON.parse(text).exportedAt };
+  } catch {
+    return { text, state: null };
+  }
+}
+// Someone else may share this device, so never replace a saved copy without asking.
+function mayReplaceSaved() {
+  const saved = savedOnDevice();
+  if (!saved) return true;
+  const owner = saved.state ? saved.state.learner.firstName + '’s progress' : 'progress';
+  return confirm(`This device already has ${owner} saved. Replace it?`);
 }
 // Rendering replaces the buttons, so put focus back where the learner was.
 function renderInPlace(action) {
@@ -115,8 +151,18 @@ function switchView(v) {
   render();
   focusRenderedView();
 }
+function savedCard() {
+  const saved = savedOnDevice();
+  if (!saved) return '';
+  if (!saved.state)
+    return `<div class="status-note saved-card"><h3>Saved progress could not be opened</h3><p>Progress saved on this device is damaged or from another version. You can download it before deleting it.</p><div class="button-row">${btn('Download it', 'download-saved', 'secondary')}${btn('Delete from this device', 'forget', 'ghost')}</div></div>`;
+  const date = Number.isFinite(Date.parse(saved.at))
+    ? ' Last saved ' + new Date(saved.at).toLocaleDateString('en-GB', { dateStyle: 'long' }) + '.'
+    : '';
+  return `<div class="status-note saved-card"><h3>Welcome back, ${E(saved.state.learner.firstName)}</h3><p>Your progress is saved on this device.${E(date)}</p><div class="button-row">${btn('Continue learning →', 'resume')}${btn('Delete from this device', 'forget', 'ghost')}</div></div>`;
+}
 function welcome() {
-  main.innerHTML = `<div class="welcome-grid">
+  main.innerHTML = `${savedCard()}<div class="welcome-grid">
   <section class="hero"><div class="eyebrow">A language for everyday life</div><h1>Speak Shona.<br><span class="hero-accent">Feel at home.</span></h1><p>You may know more Shona than you realise. Let’s connect the words you know, build sentences, and help you join the conversation.</p>
   <div class="hero-label">See how the language fits together</div>${breakdown(
     [
@@ -132,11 +178,12 @@ function welcome() {
   <form id="start-form"><div class="field"><label for="name">First name</label><input id="name" name="name" autocomplete="given-name" maxlength="60" required placeholder="What should we call you?"></div>
   <div class="field"><label for="email">Email <span class="optional">· optional, for sharing on your device</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="150" placeholder="you@example.com"></div>
   <div class="field"><label for="phone">WhatsApp number <span class="optional">· optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+263 7X XXX XXXX" maxlength="30"></div>
+  ${device.available() ? `<label class="remember-field"><input id="remember" type="checkbox"><span><strong>Remember me on this device</strong><small>Saves your first name and answers in this browser. Leave it off on a shared device.</small></span></label>` : ''}
   <button class="primary wide" type="submit">Find my starting point →</button></form>
   <label class="file-field">↥ Continue from a progress file<input id="import-file" type="file" accept=".json,application/json"></label>
-  <p class="privacy-note"><span class="privacy-icon">◆</span> Your details and answers stay in this browser session. Save a JSON file before closing to carry on later. <button class="text-button" data-action="privacy">Learn more</button></p>
+  <p class="privacy-note"><span class="privacy-icon">◆</span> Your details and answers stay in your browser. To carry on later, choose “Remember me” or save a JSON file before closing. <button class="text-button" data-action="privacy">Learn more</button></p>
   <div id="welcome-error" class="error" role="alert"></div></section></div>
-  <section class="how-grid" aria-label="How it works"><div class="how-card"><div class="how-icon">?</div><h3>Find your starting point</h3><p class="muted">Discover the patterns you already know and what needs practice.</p></div><div class="how-card"><div class="how-icon">↔</div><h3>Learn by doing</h3><p class="muted">Break down words, practise both directions and build real sentences.</p></div><div class="how-card"><div class="how-icon">↓</div><h3>Keep your progress</h3><p class="muted">One portable file. No account, no stored learner profile.</p></div></section>`;
+  <section class="how-grid" aria-label="How it works"><div class="how-card"><div class="how-icon">?</div><h3>Find your starting point</h3><p class="muted">Discover the patterns you already know and what needs practice.</p></div><div class="how-card"><div class="how-icon">↔</div><h3>Learn by doing</h3><p class="muted">Break down words, practise both directions and build real sentences.</p></div><div class="how-card"><div class="how-icon">↓</div><h3>Keep your progress</h3><p class="muted">One portable file, or saved on your device if you choose. No account.</p></div></section>`;
   document.querySelector('#start-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target),
@@ -145,9 +192,12 @@ function welcome() {
       document.querySelector('#welcome-error').textContent = 'Please enter a first name.';
       return;
     }
+    const wanted = document.querySelector('#remember')?.checked;
+    if (wanted && !mayReplaceSaved()) return;
     contacts = { email: String(fd.get('email')).trim(), phone: String(fd.get('phone')).trim() };
     state = newSession(name);
     selection = '';
+    if (wanted) startRemembering();
     switchView('learn');
   });
   document.querySelector('#import-file').addEventListener('change', async (e) => {
@@ -156,11 +206,17 @@ function welcome() {
     try {
       if (f.size > MAX_BYTES) throw Error('This progress file exceeds 2 MB.');
       const s = importProgress(await f.text());
+      const wanted = document.querySelector('#remember')?.checked;
+      if (wanted && !mayReplaceSaved()) {
+        e.target.value = '';
+        return;
+      }
       state = s;
       contacts = { email: '', phone: '' };
       selection = s.draft;
+      const kept = !wanted || startRemembering();
       switchView('learn');
-      showToast('Welcome back, ' + s.learner.firstName + '! Your progress is restored.');
+      if (kept) showToast('Welcome back, ' + s.learner.firstName + '! Your progress is restored.');
     } catch (err) {
       document.querySelector('#welcome-error').textContent = err.message;
       e.target.value = '';
@@ -365,9 +421,8 @@ function fileName() {
 function getFile() {
   return new File([exportProgress(state)], fileName(), { type: 'application/json' });
 }
-function download() {
-  const f = getFile(),
-    url = URL.createObjectURL(f),
+function download(f = getFile()) {
+  const url = URL.createObjectURL(f),
     a = document.createElement('a');
   a.href = url;
   a.download = f.name;
@@ -375,6 +430,7 @@ function download() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+  if (!state) return;
   notice = 'Download requested. Check your Downloads folder before ending the session.';
   renderInPlace('download');
   showToast(notice);
@@ -403,8 +459,16 @@ async function share() {
     }
   }
 }
+function deviceSection() {
+  const heading = '<hr class="divider"><h3>Remember me on this device</h3>';
+  if (device.remembering())
+    return `${heading}<p class="muted small">${deviceFailed ? '<strong>Your latest progress could not be saved here.</strong> Download a file to keep it.' : '<strong>On.</strong> Your first name and answers are saved in this browser as you learn.'} Anyone who uses this browser can open them. Your browser may clear them, so keep a file as a backup.</p>${btn('Delete from this device', 'forget', 'secondary')}`;
+  if (!device.available())
+    return `${heading}<p class="muted small">This browser does not allow saving on this device. Download a file instead.</p>`;
+  return `${heading}<p class="muted small"><strong>Off.</strong> Turn this on to save your first name and answers in this browser, so you can close the page and continue later. Leave it off on a shared device.</p>${btn('Remember me on this device', 'remember', 'secondary')}`;
+}
 function save() {
-  main.innerHTML = `<section class="card export-card"><div class="eyebrow">Your progress belongs to you</div><h1>Save your journey.</h1><p>When you return, upload your JSON file and pick up exactly where you left off — including lessons, unfinished questions and your learning history.</p>${statCards()}<div class="button-row">${btn('Download progress JSON ↓', 'download', 'primary wide')}</div><hr class="divider"><h3>Send a copy to yourself</h3><p class="muted small">Use your own device’s share sheet to choose email or WhatsApp and attach the JSON. Nyayas cannot send messages automatically from your account.</p><div class="field"><label for="save-email">Email <span class="optional">· optional recipient reminder</span></label><input type="email" id="save-email" maxlength="150" value="${E(contacts.email)}" placeholder="you@example.com"></div><div class="field"><label for="save-phone">WhatsApp number <span class="optional">· optional recipient reminder</span></label><input type="tel" id="save-phone" maxlength="30" value="${E(contacts.phone)}" placeholder="+263..."></div><div class="share-grid">${btn('Share JSON attachment', 'share', 'secondary')}${btn('Open email draft', 'email', 'secondary')}${btn('Open WhatsApp self-chat', 'whatsapp', 'secondary')}</div><p class="small muted">The email/WhatsApp shortcuts open drafts only; attach the downloaded file manually. Sharing is handled by your chosen app, which has its own privacy policy.</p>${notice ? `<div class="status-note" role="status">${E(notice)}</div>` : ''}<hr class="divider"><div class="button-row">${btn('Keep learning', 'learn', 'secondary')}${btn('End session', 'end', 'ghost')}</div><p class="privacy-note"><span class="privacy-icon">◆</span> Closing or ending this session clears the learning data from the app. Keep your file somewhere safe; we cannot recover it for you.</p></section>`;
+  main.innerHTML = `<section class="card export-card"><div class="eyebrow">Your progress belongs to you</div><h1>Save your journey.</h1><p>When you return, upload your JSON file and pick up exactly where you left off — including lessons, unfinished questions and your learning history.</p>${statCards()}<div class="button-row">${btn('Download progress JSON ↓', 'download', 'primary wide')}</div>${deviceSection()}<hr class="divider"><h3>Send a copy to yourself</h3><p class="muted small">Use your own device’s share sheet to choose email or WhatsApp and attach the JSON. Nyayas cannot send messages automatically from your account.</p><div class="field"><label for="save-email">Email <span class="optional">· optional recipient reminder</span></label><input type="email" id="save-email" maxlength="150" value="${E(contacts.email)}" placeholder="you@example.com"></div><div class="field"><label for="save-phone">WhatsApp number <span class="optional">· optional recipient reminder</span></label><input type="tel" id="save-phone" maxlength="30" value="${E(contacts.phone)}" placeholder="+263..."></div><div class="share-grid">${btn('Share JSON attachment', 'share', 'secondary')}${btn('Open email draft', 'email', 'secondary')}${btn('Open WhatsApp self-chat', 'whatsapp', 'secondary')}</div><p class="small muted">The email/WhatsApp shortcuts open drafts only; attach the downloaded file manually. Sharing is handled by your chosen app, which has its own privacy policy.</p>${notice ? `<div class="status-note" role="status">${E(notice)}</div>` : ''}<hr class="divider"><div class="button-row">${btn('Keep learning', 'learn', 'secondary')}${btn('End session', 'end', 'ghost')}</div><p class="privacy-note"><span class="privacy-icon">◆</span> ${device.remembering() ? 'Ending this session keeps your progress on this device until you delete it.' : 'Closing or ending this session clears the learning data from the app.'} Keep your file somewhere safe; we cannot recover it for you.</p></section>`;
   for (const [key, id] of [
     ['email', 'save-email'],
     ['phone', 'save-phone'],
@@ -415,7 +479,7 @@ function save() {
 }
 function showPrivacy() {
   document.querySelector('#dialog-content').innerHTML =
-    `<h2>Privacy by design</h2><p>Nyayas runs its lessons and grading in your browser. There is no account, database, analytics, local storage or cookie set by the learning application. Your name and answers are held in memory and included in the file you choose to export.</p><p>Contact details are held temporarily and excluded from the JSON. Email and WhatsApp sharing occurs only when you choose an external app; that app may retain any message or file you send. The hosting provider may process ordinary request metadata such as IP addresses to serve the site.</p><p>Your progress file is plain JSON, not encrypted. Keep it private if you prefer. Nyayas cannot recover lost progress files; you may start a new assessment anytime.</p><p class="muted small">Curriculum version: ${E(CURRICULUM)}. Automated checks use supported answers, not a human or AI tutor. Regional variants may be missed; you can record your own review.</p>`;
+    `<h2>Privacy by design</h2><p>Nyayas runs its lessons and grading in your browser. There is no account, database, analytics or cookie set by the learning application. Your name and answers are held in memory and included in the file you choose to export.</p><p><strong>Remember me on this device</strong> is off unless you turn it on. It then saves your first name, answers and place in the course in this browser’s local storage. They are not sent to Nyayas and are not encrypted, so anyone using this browser can open them. Choose “Delete from this device” on the start page or under Save &amp; exit to remove them. Your browser may also clear them.</p><p>Contact details are held temporarily and excluded from both the JSON and the copy on your device. Email and WhatsApp sharing occurs only when you choose an external app; that app may retain any message or file you send. The hosting provider may process ordinary request metadata such as IP addresses to serve the site.</p><p>Your progress file is plain JSON, not encrypted. Keep it private if you prefer. Nyayas cannot recover lost progress files; you may start a new assessment anytime.</p><p class="muted small">Curriculum version: ${E(CURRICULUM)}. Automated checks use supported answers, not a human or AI tutor. Regional variants may be missed; you can record your own review.</p>`;
   dialog.showModal();
 }
 document.querySelector('#privacy').addEventListener('click', showPrivacy);
@@ -504,6 +568,49 @@ document.addEventListener('click', (e) => {
     case 'save':
       switchView('save');
       break;
+    case 'resume': {
+      // Read again: another tab may have saved or deleted it since the page was drawn.
+      const saved = savedOnDevice();
+      if (!saved?.state) {
+        switchView('welcome');
+        break;
+      }
+      state = saved.state;
+      contacts = { email: '', phone: '' };
+      selection = state.draft;
+      device.resume(saved.text);
+      switchView('learn');
+      showToast('Welcome back, ' + state.learner.firstName + '! Your progress is restored.');
+      break;
+    }
+    case 'remember':
+      if (!mayReplaceSaved()) break;
+      if (startRemembering()) showToast('Your progress is now saved on this device.');
+      renderInPlace('forget');
+      break;
+    case 'forget':
+      if (
+        !confirm(
+          state
+            ? 'Delete the progress saved on this device? You can keep learning in this tab, but download a file if you want to keep it.'
+            : 'Delete the progress saved on this device? This cannot be undone.',
+        )
+      )
+        break;
+      if (device.remove()) showToast('Saved progress was deleted from this device.');
+      else
+        showToast(
+          'This browser did not allow the deletion. Clear this site’s data in your browser settings.',
+        );
+      deviceFailed = false;
+      if (state) renderInPlace('remember');
+      else switchView('welcome');
+      break;
+    case 'download-saved': {
+      const text = device.read();
+      if (text !== null) download(new File([text], fileName(), { type: 'application/json' }));
+      break;
+    }
     case 'download':
       download();
       break;
@@ -553,10 +660,15 @@ document.addEventListener('click', (e) => {
     case 'end': {
       if (
         !confirm(
-          'End this session and clear progress from this tab? Make sure you have saved a JSON file first.',
+          device.remembering() && !deviceFailed
+            ? 'End this session? Your progress stays saved on this device.'
+            : 'End this session and clear progress from this tab? Make sure you have saved a JSON file first.',
         )
       )
         break;
+      remember();
+      device.stop();
+      deviceFailed = false;
       state = null;
       contacts = { email: '', phone: '' };
       notice = '';
@@ -572,9 +684,15 @@ document.addEventListener('click', (e) => {
       break;
   }
 });
+// Phones can discard a tab without closing it, so save half-typed answers when it is hidden.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') remember();
+});
 window.addEventListener('beforeunload', (e) => {
   // Opening an email draft does not leave the page, so it needs no warning.
-  if (state && !openingEmail) {
+  // Progress saved on this device needs none either.
+  remember();
+  if (state && !openingEmail && (!device.remembering() || deviceFailed)) {
     e.preventDefault();
     e.returnValue = '';
   }
