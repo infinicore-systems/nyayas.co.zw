@@ -59,4 +59,4 @@ See [learning design](docs/LEARNING.md), [privacy and progress format](docs/PRIV
 
 We especially welcome native Shona speakers, language educators, accessibility testers and contributors with recordings made with explicit redistribution consent. Please distinguish dialect and register where relevant. Add validated alternate answers, contextual usage and tests rather than silently assuming only one translation is possible. No learner files, transcripts or contact details should be submitted to GitHub or issue trackers.
 
-Code and original project content are licensed under MIT; third-party materials are not included. See LICENSE.
+Code and original project content are licensed under MIT; third-party materials are not included. See LICENSE. The Infinicore Systems name and wordmark identify the project sponsor; no trademark licence is implied. The original Proudly Zimbabwean footer badge is a community-project identity, not an official government mark.
