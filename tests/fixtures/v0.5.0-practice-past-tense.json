@@ -1,0 +1,127 @@
+{
+  "format": "nyayas-progress",
+  "schemaVersion": 1,
+  "curriculumVersion": "2026.12.2",
+  "learner": {
+    "firstName": "Rudo"
+  },
+  "seed": "release-0.5.0",
+  "startedAt": "2026-12-22T18:37:09.531Z",
+  "phase": "practice",
+  "diagnosticIndex": 11,
+  "attempts": [
+    {
+      "id": "what-do-r",
+      "mode": "diagnostic",
+      "answer": "What are you doing?",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "where-went-r",
+      "mode": "diagnostic",
+      "answer": "Where did you go yesterday?",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "come-tomorrow-r",
+      "mode": "diagnostic",
+      "answer": "I will come tomorrow.",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "who-we-shanda",
+      "mode": "diagnostic",
+      "answer": "we",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "know-where-he-r",
+      "mode": "diagnostic",
+      "answer": "I do not know where he/she is.",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "want-help-r",
+      "mode": "diagnostic",
+      "answer": "I want you to help me.",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "tell-future-r",
+      "mode": "diagnostic",
+      "answer": "I will tell you.",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "my-book-r",
+      "mode": "diagnostic",
+      "answer": "My book.",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "want-no-r",
+      "mode": "diagnostic",
+      "answer": "I do not want to go.",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "wish-we-shanda-p",
+      "mode": "diagnostic",
+      "answer": "Ndinoda kuti tishande",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "repeat-r",
+      "mode": "diagnostic",
+      "answer": "Could you repeat that?",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.535Z"
+    },
+    {
+      "id": "tense-future-he-batsira-r",
+      "mode": "practice",
+      "answer": "banana",
+      "verdict": "missed",
+      "at": "2026-12-22T18:37:09.536Z"
+    },
+    {
+      "id": "tense-now-you-nyora-r",
+      "mode": "practice",
+      "answer": "You are writing",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.537Z"
+    },
+    {
+      "id": "tense-past-we-taura-p",
+      "mode": "practice",
+      "answer": "banana",
+      "verdict": "missed",
+      "at": "2026-12-22T18:37:09.537Z"
+    },
+    {
+      "id": "tense-past-you-nyora-r",
+      "mode": "practice",
+      "answer": "You wrote",
+      "verdict": "correct",
+      "at": "2026-12-22T18:37:09.537Z"
+    }
+  ],
+  "currentId": "tense-future-he-batsira-r",
+  "draft": "half typed",
+  "answered": false,
+  "focus": "tense",
+  "lessonPending": false,
+  "hintUsed": false,
+  "focusFrom": 11,
+  "exportedAt": "2026-12-22T18:37:09.537Z"
+}

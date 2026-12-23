@@ -13,15 +13,17 @@ export function normalize(value){
     .replace(/\b(you|we|they|what|where)'re\b/g,'$1 are')
     .replace(/\b(he|she|it|what|where|when)'s\b/g,'$1 is')
     .replace(/\b(you|he|she|it|we|they)'ll\b/g,'$1 will').replace(/\b(i|we) shall\b/g,'$1 will')
-    .replace(/\bi've\b/g,'i have').replace(/\bhe or she\b/g,'he/she').replace(/\bhim or her\b/g,'him/her')
+    .replace(/\bi've\b/g,'i have').replace(/\bhe or she\b/g,'he/she').replace(/\bhim or her\b/g,'him/her').replace(/\bhis or her\b/g,'his/her')
     .replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
 }
 const accepted=q=>[q.answer,...q.alternates].map(normalize);
 
 // Every regular sentence the course can form, so that a wrong answer which is itself
 // a known sentence can be explained: "You used u- (you). For we, use ti-."
+// The person marker changes in the past: ndi- becomes nda-.
+const marker=(p,m)=>kindOf(m)==='past'?p.past:p.prefix;
 const kindOf=m=>m.pattern==='subject'?'general':m.pattern==='tense'?m.tense:m.pattern;
-const kindNames={general:'the general present (-no-)',now:'an action happening now (-ri ku-)',future:'the future (-cha-)',wish:'wanting someone else to act (kuti … -e)',own:'wanting to do it yourself (Ndinoda ku-)'};
+const kindNames={general:'the general present (-no-)',now:'an action happening now (-ri ku-)',future:'the future (-cha-)',past:'the past (-ka-)',negative:'something that is not so (ha- … -i)',wish:'wanting someone else to act (kuti … -e)',own:'wanting to do it yourself (Ndinoda ku-)'};
 const forms={'sn-en':new Map(),'en-sn':new Map()};
 for(const q of questions){
   if(!q.meta?.pattern||!forms[q.direction])continue;
@@ -37,7 +39,7 @@ function compareForms(q,n){
   if(!score(f))return {verdict:'missed',note:'The person, the time and the verb are all different here. Compare each part below.'};
   const p=people.find(x=>x.id===m.person), given=people.find(x=>x.id===f.person);
   const v=verbs.find(x=>x.id===m.verb), used=verbs.find(x=>x.id===f.verb), toShona=q.direction==='en-sn', notes=[];
-  if(!ok.person)notes.push(toShona?`You used ${given.prefix}- (${given.pronoun}). For ${p.pronoun}, use ${p.prefix}-.`:`The person is ${p.prefix}- (${p.pronoun}), not ${given.pronoun}.`);
+  if(!ok.person)notes.push(toShona?`You used ${marker(given,f)}- (${given.pronoun}). For ${p.pronoun}, use ${marker(p,m)}-.`:`The person is ${marker(p,m)}- (${p.pronoun}), not ${given.pronoun}.`);
   if(!ok.kind)notes.push(`Your answer expresses ${kindNames[kindOf(f)]}. This sentence needs ${kindNames[kindOf(m)]}.`);
   if(!ok.verb)notes.push(toShona?`You used ${used.inf} (${used.en}). This sentence needs ${v.inf} (${v.en}).`:`The verb is ${v.inf} (${v.en}), not ${used.en}.`);
   return {verdict:'partial',note:notes.join(' ')};
@@ -57,8 +59,8 @@ function explainPattern(q,n){
     const known=compareForms(q,n);
     if(known)return known;
     if(['wish','own'].includes(kind))return n.startsWith('ndinoda')?{verdict:'partial',note:'You recognised Ndinoda (I want). Check what follows it.'}:null;
-    const start=kind==='now'?p.present+' ku':p.prefix+(kind==='future'?'cha':'no');
-    if(kind!=='now' && n.startsWith(start+v.root) && !n.includes(' '))return {verdict:'partial',note:'You have the right person, time and verb. Check the ending: this form finishes in -a.'};
+    const start={now:p.present+' ku',future:p.prefix+'cha',past:p.past+'ka',negative:'ha'+p.prefix}[kind]??p.prefix+'no';
+    if(kind!=='now' && n.startsWith(start+v.root) && !n.includes(' '))return {verdict:'partial',note:'You have the right person, time and verb. Check the ending: this form finishes in -'+(kind==='negative'?'i':'a')+'.'};
     if(n.startsWith(start))return {verdict:'partial',note:'You have the right person and time. The verb expected here is '+v.inf+' ('+v.en+').'};
     return null;
   }
@@ -91,7 +93,7 @@ export function evaluate(q,input){
   if(n && n===answers[0])return {verdict:'correct',note:'Exactly right! You recognised the pattern.'};
   if(n && answers.includes(n)){
     if(q.direction!=='en-sn')return {verdict:'correct',note:'Exactly right! You recognised the pattern.'};
-    return {verdict:'correct',note:q.meta?.person==='you'?'Correct. You used mu-, the respectful or plural “you”. With one person you know well, use u-.':'Correct. The answer below is another way to say it.'};
+    return {verdict:'correct',note:q.meta?.person==='you'?'Correct. You used '+(q.meta.tense==='past'?'ma':'mu')+'-, the respectful or plural “you”. With one person you know well, use '+(q.meta.tense==='past'?'wa':'u')+'-.':'Correct. The answer below is another way to say it.'};
   }
   const unsure=['unsure','not sure','no idea','idk','i am not sure'].includes(n)||n==='i do not know'&&!answers.some(a=>a.startsWith(n));
   if(!n||unsure)return {verdict:'skipped',note:'No problem. Let’s break this down and try another example.'};
@@ -155,6 +157,7 @@ export function placement(state){
 const RETRY_GAP=3, MAX_RETRY_GAP=24; // doubles each time the same question is missed again
 const CONFIRM_GAPS=[10,30];          // after one, then two, independent correct answers
 const STRONG_GAP=12;                 // rest before reviewing a strong skill; doubles as it holds
+const OPEN_LIMIT=5;                  // returning questions in one skill before new ones pause
 const TURN_LIMIT=20;                 // answers before trying another skill for a while
 const skillOf=a=>byId[a.id].skill;
 const independent=a=>a.verdict==='correct' && !a.assisted;
@@ -182,6 +185,15 @@ function dueRetry(practice,inScope){
     if(overdue>=0 && inScope(byId[id].skill) && (!best||overdue>best.overdue))best={id,overdue};
   }
   return best?.id??null;
+}
+// With several questions still returning and recent mistakes, go over those again
+// before adding new ones: someone meeting every phrase for the first time would
+// otherwise always be half wrong.
+function consolidate(practice,skill){
+  const open=[...unsettled(practice)].filter(([id])=>byId[id].skill===skill);
+  const steady=practice.filter(a=>skillOf(a)===skill).slice(-4).every(independent);
+  if(open.length<OPEN_LIMIT||steady)return null;
+  return open.reduce((a,b)=>b[1].last<a[1].last?b:a)[0];
 }
 // How long the learner has been working on a skill, looking past single review questions.
 function turnLength(practice,skill){
@@ -219,9 +231,13 @@ function freshQuestion(state,skill){
   let direction='sn-en';
   if(skill==='subject' && last && last.verdict!=='correct') direction='who';
   else if(last?.verdict==='correct' && byId[last.id].direction!=='en-sn') direction='en-sn';
+  // Meet every sentence pattern of a skill early, such as past as well as future.
+  const group=id=>byId[id].meta?.tense||byId[id].meta?.pattern||'phrase';
+  const met=new Set(practiced(state).filter(a=>skillOf(a)===skill).map(a=>group(a.id)));
   const recent=new Set(state.attempts.slice(-12).map(a=>a.id));
   const all=questions.filter(q=>q.skill===skill), unseen=all.filter(q=>!recent.has(q.id));
-  const matching=unseen.filter(q=>q.direction===direction), pool=matching.length?matching:unseen;
+  const matching=unseen.filter(q=>q.direction===direction), open=matching.length?matching:unseen;
+  const unmet=open.filter(q=>!met.has(group(q.id))), pool=unmet.length?unmet:open;
   if(pool.length)return pick(pool,state.seed+'-'+state.attempts.length+'-'+skill+'-'+direction).id;
   // A small skill can run out: use the question that was seen longest ago.
   const seen=q=>state.attempts.findLastIndex(a=>a.id===q.id);
@@ -242,7 +258,7 @@ export function nextQuestion(state){
     const rested=settled(4)?skills.filter(s=>stats[s.id].mastered && rest(s.id)>=STRONG_GAP*2**Math.min(stats[s.id].distinct-4,3)):[];
     if(rested.length)return freshQuestion(state,rested.reduce((a,b)=>rest(b.id)>rest(a.id)?b:a).id);
   }
-  return freshQuestion(state,skill);
+  return (!stats[skill].mastered && consolidate(practice,skill)) || freshQuestion(state,skill);
 }
 // Why the current question is being asked again, so the page can say so.
 export function reviewReason(state){
