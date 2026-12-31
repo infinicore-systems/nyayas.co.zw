@@ -87,6 +87,16 @@ test('always wrong: tries every skill instead of staying on the first one', () =
   });
 });
 
+test('new to every phrase: each skill still becomes strong within one turn', () => {
+  const { path } = practise((state) => state.attempts.some((a) => a.id === state.currentId), 150);
+  assert.ok(path.at(-1).strongBefore >= skills.length - 1);
+  const firstTurns = skills.map((s) => {
+    const start = path.findIndex((p) => p.skill === s.id && p.lesson);
+    return path.slice(start, start + 20).some((p) => p.strongBefore > path[start].strongBefore);
+  });
+  assert.ok(firstTurns.every(Boolean));
+});
+
 test('one missed question returns after three others, then after longer gaps', () => {
   const { path } = practise((state, step) => step !== 0, 120, { focus: null });
   const seen = path.flatMap((p, i) => (p.id === path[0].id ? [i] : []));

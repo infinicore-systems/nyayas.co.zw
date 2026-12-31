@@ -27,7 +27,10 @@ A strong-practice marker requires four distinct independently confirmed correct 
 
 Except when identifying the person, a learner can record an unmatched wording as valid. That is stored as a self-review and never counts as confirmed.
 
-Extra accepted Shona answers are listed in `shonaAlternates` in `public/curriculum.mjs`. For regular sentences, mu- is accepted wherever English says "you". These need native-speaker review with the rest of the curriculum.
+Extra accepted Shona answers are listed in `shonaAlternates` in `public/curriculum.mjs`. For regular sentences, mu- is accepted wherever English says "you".
+
+## Shona review
+`docs/shona-review.json` records which phrases, sentence patterns, accepted answers and lesson text a native speaker has checked, and which are still waiting. A test fails if a phrase or accepted answer is in neither list, so add new Shona under `awaiting` and move it to a dated review once it is checked.
 
 ## Practice order
 Gaps are counted in other practice questions, not days, and are worked out from the recorded answers. The constants are at the top of the practice-order section in `public/engine.mjs`. They are pilot values, not validated ones.
@@ -36,12 +39,13 @@ Gaps are counted in other practice questions, not days, and are worked out from 
 | --- | --- |
 | A question is missed, or answered with a hint | It returns after about 3 other questions. Each further miss doubles the gap, up to 24. |
 | It is then answered independently | It returns after about 10 questions, then 30, and is then settled. |
+| Five questions in a skill are still returning, with a recent mistake | New questions in that skill pause while those are practised. |
 | A new skill is being learned | A question missed in an already strong skill may return after two answers in the new one. After four, one question from a rested strong skill may appear. Neither repeats a lesson. |
 | 20 answers in one turn without becoming strong | Practice moves to another skill and comes back later, starting with the lesson. |
 | The learner chose the skill | Practice stays there until it is strong and has had at least four answers, then returns to adaptive learning. |
 | Every skill is strong | Questions rotate through all skills without lessons. A skill that slips below strong is practised until it recovers. |
 
-Questions due to return are not placed directly after one another, and a self-reviewed answer settles a question. Lessons are shown when a skill begins or is picked up again, and stay available from every exercise.
+Unless new questions are paused, questions due to return are not placed directly after one another. A self-reviewed answer settles a question. Lessons are shown when a skill begins or is picked up again, and stay available from every exercise.
 
 ## Boundaries
 The initial generated curriculum intentionally uses regular stems for combinatorial forms. Fixed entries cover a handful of irregular/complex forms. Shona has dialect, accent, register, tense/aspect and spelling variation; no simple engine should treat every unmatched answer as incorrect. Curated variants and manual self-review prevent overclaiming. Native-speaker review and test expansion are required.
@@ -49,7 +53,7 @@ The initial generated curriculum intentionally uses regular stems for combinator
 A useful grammatical reference is the public-domain FSI Shona Basic Course, especially units 5, 6, 8 and 12 (https://www.fsi-language-courses.org/fsi-shona-basic-course/). Project examples and explanations are independently written. No third-party recording or text corpus is bundled.
 
 ## Next milestones
-- Review every seed phrase and generated family with a native speaker and an educator. Maintain source/version metadata.
+- Have a native speaker check everything listed under `awaiting` in `docs/shona-review.json`, and an educator review the whole course.
 - Add local audio assets for listening comprehension, at natural and slower speeds, with transcript revealed only after the response. Record with consenting contributors; capture dialect, register, attribution, redistribution licence, duration and phrase ID. Avoid synthetic voices that do not support Shona accurately. Use local static audio files, no external player or speech recognition uploads.
 - Add interactive social dialogues, longer clauses and practical scenarios: greetings, arranging visits, helping at home, work, shops, transport, family conversations.
 - Add richer contrastive morphology drills for recent vs distant past, noun-class concords, politeness, negation across tenses and verb extensions. Avoid unrestricted concatenation.

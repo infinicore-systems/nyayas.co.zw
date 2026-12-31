@@ -24,7 +24,7 @@
 {
   "format": "nyayas-progress",
   "schemaVersion": 1,
-  "curriculumVersion": "2026.12.1",
+  "curriculumVersion": "2026.12.2",
   "learner": {"firstName": "Example"},
   "seed": "example",
   "startedAt": "2026-12-22T00:00:00.000Z",
@@ -48,5 +48,6 @@ Importer caps bytes/records/field lengths, checks the schema version, canonical 
 ### Changing content without breaking saved files
 
 - Adding or correcting an accepted answer needs no version change. Past results stay as recorded.
+- Adding exercises needs a new `CURRICULUM` version and a step that returns the file unchanged, so an older page says it does not recognise the file.
 - Removing or renaming an exercise, or changing the assessment, needs a new `CURRICULUM` version and a step in `public/migrations.mjs`.
 - With each release, add sample files to `tests/fixtures/`. Never edit samples from an earlier release.
